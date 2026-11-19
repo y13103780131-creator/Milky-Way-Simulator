@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070910">
+  <title>银河系 · Milky Way</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="vendor/three.min.js"></script>
+  <script defer src="galaxy-volume.js"></script>
+  <script defer src="stellar-system.js"></script>
+  <script defer src="galaxy.js"></script>
+</head>
+<body>
+  <main id="viewport" aria-label="银河系三维场景" tabindex="0"></main>
+  <header class="heading">
+    <p lang="en">MILKY WAY</p>
+    <h1>银河航图</h1>
+  </header>
+  <div class="view-tools">
+    <button id="map-toggle" type="button" aria-pressed="true">航图</button>
+    <button type="button" id="solar-shortcut">太阳系</button>
+  </div>
+  <footer class="controls">
+    <section class="navigation" aria-label="航图位置">
+      <p id="map-caption" class="map-caption" aria-live="polite">银河全域</p>
+      <button id="map-back" type="button" hidden>返回全域</button>
+      <button id="open-solar" type="button" hidden>打开太阳系模拟器</button>
+      <p class="hint"><span class="mouse-hint">拖动旋转 · 滚轮缩放 · 右键平移</span><span class="touch-hint">单指旋转 · 双指缩放和平移</span></p>
+    </section>
+    <nav aria-label="预设视角">
+      <button type="button" data-view="tilt" aria-pressed="true">斜视</button>
+      <button type="button" data-view="top" aria-pressed="false">俯视</button>
+      <button type="button" data-view="edge" aria-pressed="false">盘面</button>
+      <button type="button" data-view="core" aria-pressed="false">银心</button>
+    </nav>
+    <button type="button" id="solar-location" aria-pressed="false">太阳位置</button>
+  </footer>
+  <p id="status" class="status" role="status" hidden></p>
+  <dialog id="solar-explorer" aria-label="太阳系漫游模拟器">
+    <div class="solar-bar">
+      <button type="button" id="close-solar" autofocus>返回猎户支臂</button>
+      <span>银河航图 / 猎户支臂 / 太阳系</span>
+    </div>
+    <p id="solar-load-error" hidden>太阳系资源无法加载。请检查两个项目目录是否保持同级。</p>
+    <iframe title="太阳系漫游模拟器" allow="autoplay; fullscreen"></iframe>
+  </dialog>
+</body>
+</html>
