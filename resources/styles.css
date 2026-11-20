@@ -274,58 +274,39 @@ button:focus-visible, summary:focus-visible, input:focus-visible, #viewport:focu
 .hud-hidden .app-header, .hud-hidden .catalog-dock, .hud-hidden .details, .hud-hidden .bottom { display: none; }
 #hud-restore { position: fixed; top: 12px; left: var(--inset); z-index: 3; background: var(--panel); }
 
-.solar-marker, .map-marker {
+.map-marker {
   position: absolute;
   z-index: 1;
   min-height: 32px;
-  padding: 4px 9px;
+  padding: 4px 9px 4px 23px;
   border-color: #90aab575;
   background: #0a151eeb;
   color: #e3eaf1;
   font-size: 14px;
+  transform: translate(-10px, -50%);
 }
-.solar-marker { margin: -16px 0 0 10px; color: #f1d0a0; }
-.solar-marker::before, .map-marker::before {
+.map-marker::before {
   content: "";
   position: absolute;
   top: 12px;
+  left: 7px;
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: #b9cddc;
 }
-.solar-marker::before { left: -14px; background: #e4bc85; box-shadow: 0 0 9px #ffcd74; }
-.map-marker { margin: -16px 0 0 -12px; padding-left: 23px; }
-.map-marker::before { left: 8px; }
 .map-marker:hover, .map-marker:focus-visible { color: #fff3d9; border-color: var(--accent); }
-.map-marker:hover::before, .map-marker:focus-visible::before, .solar-target::before { background: var(--accent); }
-.solar-target { color: #ffebc7; border-color: #d9bc7d8a; }
-.map-marker-callout { margin: 14px 0 0 16px; }
-.map-marker-callout::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 21px;
-  height: 1px;
-  transform-origin: left center;
-  transform: rotate(221deg);
-  background: #a8b9dd86;
-  pointer-events: none;
+.map-marker:hover::before, .map-marker:focus-visible::before { background: var(--accent); }
+.galaxy-marker {
+  padding-inline: 13px;
+  transform: translate(-50%, -50%);
+  color: #f5d9b2;
+  border-color: #bf9a68a0;
+  letter-spacing: .08em;
 }
-.object-marker { margin: calc(-16px + var(--label-offset, 0px)) 0 0 -8px; }
+.galaxy-marker::before { display: none; }
 .object-marker::before { background: var(--object-color); box-shadow: 0 0 7px var(--object-color); }
-.object-marker::after {
-  content: "";
-  position: absolute;
-  bottom: calc(100% - 14px);
-  left: 7px;
-  height: var(--label-offset, 0px);
-  width: 1px;
-  background: var(--object-color);
-  opacity: .45;
-  pointer-events: none;
-}
+.label-fading { pointer-events: none; }
 
 #help {
   width: min(445px, calc(100% - 24px));

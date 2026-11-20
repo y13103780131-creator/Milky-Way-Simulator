@@ -252,7 +252,7 @@ function startGalaxy() {
   foregroundStars.renderOrder = -10;
 
   const solarPoint = new THREE.Vector3(45, 1.2, -24);
-  const sun = { name: "太阳", type: "恒星 · 太阳系入口", position: solarPoint, color: 0xffc584, solar: true };
+  const sun = { name: "太阳", type: "恒星 · 太阳系入口", position: solarPoint, color: 0xffc584, solar: true, labelPriority: 1 };
   const regions = [
     { name: "英仙臂", english: "PERSEUS ARM", position: new THREE.Vector3(-64, 1, -37), distance: 42,
       summary: "英仙臂是银河系的主要旋臂之一。射电天文学家通过恒星形成区的微波激射视差测绘它的位置。画面中的旋臂边界和发光云团经过艺术化处理。", targets: [] },
@@ -321,7 +321,6 @@ function startGalaxy() {
 
   for (const region of regions) {
     region.marker = marker(region.name, "map-marker", () => flyToRegion(region));
-    region.marker.classList.toggle("map-marker-callout", !!region.callout);
     region.detail = new THREE.Group();
     region.detail.visible = false;
     region.detail.position.copy(region.position);
@@ -347,9 +346,22 @@ function startGalaxy() {
     object.marker.title = object.type;
   }
   const localLabels = [sun, ...galaxyTargets];
-
-  const solarLabel = marker("太阳", "solar-marker", () => flyToRegion(solarRegion));
-  solarLabel.title = "示意位置，点击聚焦";
+  const labelPriority = object => object.labelPriority ?? 3;
+  localLabels.sort((a, b) => labelPriority(a) - labelPriority(b));
+  const galaxyLabel = {
+    position: new THREE.Vector3(0, 3, 0),
+    marker: marker("银河系", "map-marker galaxy-marker", () => {
+      cancelFlight();
+      desired.distance = 164 * labelDistanceScale();
+      targetGoal.set(...views.tilt.target);
+      setCatalogOpen(true);
+    }),
+  };
+  galaxyLabel.marker.title = "放大银河航图";
+  const labelBounds = new Map();
+  const labelObstacles = [catalog, catalogToggle, targetTitle.closest(".details")];
+  // Each band gives the fully visible and fully hidden distances.
+  const labelBands = [[70, 130], [48, 98], [28, 66]];
 
   const views = {
     tilt: { heading: -.22, elevation: .87, distance: 344, roll: -.40, target: [1, -3, 0] },
@@ -372,9 +384,8 @@ function startGalaxy() {
   let height = 1;
   let displayPixelRatio = 0;
   let deviceSize;
-  let solarVisible = false;
   let needsRender = true;
-  let showMap = true;
+  let showLabels = true;
   let activeView = "tilt";
   let activeRegion = null;
   let activeStar = null;
@@ -412,6 +423,7 @@ function startGalaxy() {
   function setCatalogOpen(open) {
     catalog.hidden = !open;
     catalogToggle.setAttribute("aria-expanded", String(open));
+    needsRender = true;
   }
 
   function updateDossier(object) {
@@ -487,7 +499,7 @@ function startGalaxy() {
   }
 
   function updateMap() {
-    const displayMap = hudVisible && showMap;
+    const displayMap = hudVisible && showLabels;
     mapOverlay.visible = displayMap && !activeRegion && !activeStar;
     localOverlay.visible = displayMap && !!activeRegion && !activeStar && !flight;
     routes.visible = displayMap && !!flight?.route;
@@ -501,6 +513,7 @@ function startGalaxy() {
     mapBack.textContent = activeStar && activeRegion ? "返回区域" : "返回全域";
     openSolar.hidden = !activeStar?.solar || !!flight;
     solarShortcut.hidden = !openSolar.hidden;
+    solarButton.setAttribute("aria-pressed", String(activeRegion === solarRegion && !activeStar));
     if (!activeStar?.solar) statusMessage.hidden = true;
     updateCatalog();
     needsRender = true;
@@ -512,7 +525,6 @@ function startGalaxy() {
     activeStar = null;
     showAllObjects = false;
     localOverlay.position.copy(region.position);
-    setSolarVisible(false);
     startFlight({
       heading: heading + (sameRegion ? -.28 : .27), elevation: .48,
       distance: region.distance * Math.max(1, .82 / camera.aspect),
@@ -528,7 +540,6 @@ function startGalaxy() {
     else if (!activeRegion?.targets.includes(object)) activeRegion = null;
     activeStar = object;
     showAllObjects = !object.solar;
-    setSolarVisible(false);
     object.presentationAngle = heading + .34;
     closeup.setTarget(object);
     startFlight({
@@ -574,7 +585,6 @@ function startGalaxy() {
     activeView = "tilt";
     activeRegion = null;
     activeStar = null;
-    setSolarVisible(false);
     startFlight({
       ...view, heading: heading + Math.atan2(Math.sin(view.heading - heading), Math.cos(view.heading - heading)),
       distance: view.distance * Math.max(1, 1.26 / camera.aspect),
@@ -603,24 +613,8 @@ function startGalaxy() {
     viewButtons.forEach(button => button.setAttribute("aria-pressed", "false"));
     if (wasCenterView && !activeRegion) updateMap();
   }
-  function setSolarVisible(visible) {
-    solarVisible = visible;
-    needsRender = true;
-    solarButton.setAttribute("aria-pressed", String(visible));
-    if (!visible) solarLabel.hidden = true;
-  }
   function focusOnSolarLocation() {
-    if (showMap) {
-      flyToRegion(solarRegion);
-      return;
-    }
-    cancelFlight();
-    setSolarVisible(true);
-    targetGoal.copy(solarPoint);
-    desired.distance = 49;
-    desired.elevation = .42;
-    desired.roll = -.12;
-    clearView();
+    flyToRegion(solarRegion);
   }
   function transitionToSolarSystem() {
     flyToTarget(sun);
@@ -723,14 +717,11 @@ function startGalaxy() {
       }
     });
   }
-  solarButton.addEventListener("click", () => {
-    if (activeRegion) focusOnSolarLocation();
-    else setSolarVisible(!solarVisible);
-  });
+  solarButton.addEventListener("click", focusOnSolarLocation);
   mapBack.addEventListener("click", goBack);
   mapToggle.addEventListener("click", () => {
-    showMap = !showMap;
-    mapToggle.setAttribute("aria-pressed", String(showMap));
+    showLabels = !showLabels;
+    mapToggle.setAttribute("aria-pressed", String(showLabels));
     updateMap();
   });
   solarShortcut.addEventListener("click", transitionToSolarSystem);
@@ -881,6 +872,8 @@ function startGalaxy() {
   });
   const observesPhysicalSize = "devicePixelContentBoxSize" in ResizeObserverEntry.prototype;
   canvasSize.observe(renderer.domElement, { box: observesPhysicalSize ? "device-pixel-content-box" : "content-box" });
+  const labelLayout = new ResizeObserver(() => { needsRender = true; });
+  for (const element of labelObstacles) labelLayout.observe(element);
   updateMap();
   resize();
   distance = desired.distance;
@@ -889,18 +882,77 @@ function startGalaxy() {
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let previousFrame = performance.now();
   let volumeWasMoving = false;
-  function projectMarker(marker, position, show, horizontalInset = .90) {
-    if (!show) {
+  function labelDistanceScale() {
+    return Math.max(1, 1.10 / camera.aspect);
+  }
+
+  function placeLabel({ marker, position }, opacity, occupied) {
+    if (opacity <= .045) {
       marker.hidden = true;
       return;
     }
     projected.copy(position).project(camera);
-    marker.hidden = Math.abs(projected.x) > horizontalInset || Math.abs(projected.y) > .85 || Math.abs(projected.z) >= 1;
+    if (Math.abs(projected.x) > 1 || Math.abs(projected.y) > 1 || Math.abs(projected.z) >= 1) {
+      marker.hidden = true;
+      return;
+    }
     const left = Math.round((projected.x + 1) * width * displayPixelRatio / 2) / displayPixelRatio;
     const top = Math.round((1 - projected.y) * height * displayPixelRatio / 2) / displayPixelRatio;
+    if (!labelBounds.has(marker)) {
+      marker.hidden = false;
+      labelBounds.set(marker, { width: marker.offsetWidth, height: marker.offsetHeight });
+    }
+    const size = labelBounds.get(marker);
+    const x = left - (marker === galaxyLabel.marker ? size.width / 2 : 10);
+    const y = top - size.height / 2;
+    const box = { x, y, right: x + size.width, bottom: y + size.height };
+    marker.hidden = x < 6 || y < 6 || box.right > width - 6 || box.bottom > height - 6 ||
+      occupied.some(other => x < other.right + 8 && box.right > other.x - 8 &&
+        y < other.bottom + 8 && box.bottom > other.y - 8);
+    if (marker.hidden) return;
     marker.style.left = `${left}px`;
     marker.style.top = `${top}px`;
-    return marker.hidden ? null : { left, top };
+    marker.style.opacity = opacity.toFixed(3);
+    marker.classList.toggle("label-fading", opacity < .30);
+    marker.tabIndex = opacity < .30 ? -1 : 0;
+    occupied.push(box);
+  }
+
+  function renderLabels(apparentDistance) {
+    if (!hudVisible || !showLabels || activeStar) {
+      for (const item of [galaxyLabel, ...regions, ...localLabels]) item.marker.hidden = true;
+      return;
+    }
+    const viewportRect = viewport.getBoundingClientRect();
+    const occupied = labelObstacles.flatMap(element => {
+      const rect = element.getBoundingClientRect();
+      return rect.width && rect.height ? [{
+        x: rect.left - viewportRect.left, y: rect.top - viewportRect.top,
+        right: rect.right - viewportRect.left, bottom: rect.bottom - viewportRect.top,
+      }] : [];
+    });
+    const smooth = THREE.MathUtils.smoothstep;
+    const galaxyOpacity = smooth(apparentDistance, 178, 244);
+    const regionOpacity = (1 - smooth(apparentDistance, 156, 254)) * smooth(apparentDistance, 52, 117);
+    placeLabel(galaxyLabel, galaxyOpacity, occupied);
+
+    // A nearer, readable label wins when the two levels cross at the same point.
+    if (regionOpacity >= .50) {
+      for (const region of regions) placeLabel(region, regionOpacity, occupied);
+    }
+    const scale = labelDistanceScale();
+    const limit = width < 820 ? 3 : 5;
+    let visibleTargets = 0;
+    for (const object of localLabels) {
+      const [near, far] = labelBands[labelPriority(object) - 1];
+      const range = Math.max(apparentDistance, camera.position.distanceTo(object.position) / scale);
+      const eligible = visibleTargets < limit && (!activeRegion || activeRegion.targets.includes(object));
+      placeLabel(object, eligible ? 1 - smooth(range, near, far) : 0, occupied);
+      if (!object.marker.hidden) visibleTargets++;
+    }
+    if (regionOpacity < .50) {
+      for (const region of regions) placeLabel(region, regionOpacity, occupied);
+    }
   }
   let firstFrame = true;
   renderer.setAnimationLoop(now => {
@@ -949,7 +1001,7 @@ function startGalaxy() {
     camera.rotateZ(roll);
     camera.updateMatrixWorld();
     sky.position.copy(camera.position);
-    const apparentDistance = distance / Math.max(1, 1.10 / camera.aspect);
+    const apparentDistance = distance / labelDistanceScale();
     const leavingSystem = !!flight && closeup.group.visible;
     const nearSystem = activeStar || leavingSystem ? 1 - THREE.MathUtils.smoothstep(apparentDistance, 13, 40) : 0;
     const galaxyOpacity = 1 - nearSystem * .87;
@@ -958,36 +1010,14 @@ function startGalaxy() {
     volume.update(galaxyOpacity ** 1.7, volumeMoving, gl.drawingBufferWidth * gl.drawingBufferHeight);
     closeup.group.visible = nearSystem > .60;
     if (closeup.group.visible) closeup.update(camera, reducedMotion.matches ? 0 : now / 1000, gl.drawingBufferHeight);
-    const displayMap = hudVisible && showMap;
-    const showLabels = displayMap && !activeStar && !flight;
-    const occupied = [];
+    renderLabels(apparentDistance);
     for (const region of regions) {
-      const location = projectMarker(region.marker, region.position, showLabels && !activeRegion && !(region.solar && solarVisible), .75);
-      if (location) occupied.push(location);
       region.detail.visible = region === activeRegion && nearSystem < .99
         && camera.position.distanceTo(region.position) < 100;
       if (region.detail.visible) {
         const opacity = (1 - nearSystem) * (1 - THREE.MathUtils.smoothstep(apparentDistance, 55, 90));
         for (const layer of region.detail.children) layer.material.uniforms.layerOpacity.value = opacity;
       }
-    }
-    const solarLocation = projectMarker(solarLabel, solarPoint, showLabels && solarVisible && !activeRegion);
-    if (solarLocation) occupied.push(solarLocation);
-    for (const object of localLabels) {
-      const show = showLabels && (activeRegion ? activeRegion.targets.includes(object) : !object.solar);
-      const point = projectMarker(object.marker, object.position, show, .78);
-      if (!point) continue;
-      let offset = 0;
-      while (occupied.some(other => Math.abs(point.left - other.left) < 164 &&
-          Math.abs(point.top + offset - other.top) < 38)) {
-        offset += 39;
-      }
-      if (point.top + offset > height - 35) {
-        object.marker.hidden = true;
-        continue;
-      }
-      object.marker.style.setProperty("--label-offset", offset + "px");
-      occupied.push({ left: point.left, top: point.top + offset });
     }
     renderer.render(scene, camera);
     if (firstFrame) {

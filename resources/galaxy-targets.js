@@ -3,7 +3,7 @@
 // Approximate heliocentric distance (light-years), Galactic longitude and latitude (degrees).
 const galaxyTargets = [
   {
-    id: "sgr", name: "人马座 A*", english: "SAGITTARIUS A*", type: "超大质量黑洞", model: "black-hole",
+    id: "sgr", name: "人马座 A*", english: "SAGITTARIUS A*", type: "超大质量黑洞", model: "black-hole", labelPriority: 1,
     coordinates: [26600, 359.94, -.05], constellation: "人马座", color: 0xffad64,
     fact: "约 400 万倍太阳质量",
     story: "银河系中心的恒星以极高速度绕一个紧凑天体运行。这些轨道揭示了中心巨大的质量。2022 年，事件视界望远镜合作组发表了人马座 A* 的首张阴影图像。",
@@ -12,7 +12,7 @@ const galaxyTargets = [
     source: "https://www.hq.eso.org/public/images/eso2208-eht-mwh/",
   },
   {
-    id: "proxima", name: "比邻星", english: "PROXIMA CENTAURI", type: "红矮星", model: "star",
+    id: "proxima", name: "比邻星", english: "PROXIMA CENTAURI", type: "红矮星", model: "star", labelPriority: 3,
     coordinates: [4.24, 313.94, -1.93], constellation: "半人马座", color: 0xff713d,
     fact: "质量约为太阳的八分之一",
     story: "比邻星是距离太阳最近的恒星，也是半人马座 α 三合星系统的一员。它的可见光非常微弱，肉眼无法直接看见。磁活动可引发耀斑，在短时间内显著改变其亮度。",
@@ -21,7 +21,7 @@ const galaxyTargets = [
     source: "https://esahubble.org/images/potw1343a/",
   },
   {
-    id: "betelgeuse", name: "参宿四", english: "BETELGEUSE", type: "红超巨星", model: "giant",
+    id: "betelgeuse", name: "参宿四", english: "BETELGEUSE", type: "红超巨星", model: "giant", labelPriority: 2,
     coordinates: [600, 199.79, -8.96], constellation: "猎户座", color: 0xff8551,
     fact: "恒星大小随波段和观测模型而异",
     story: "参宿四是猎户座肩部醒目的橙红色亮星。它已膨胀成红超巨星，巨型对流与外流物质让表面和亮度不断变化。不同方法给出的距离估计存在差异。",
@@ -30,7 +30,7 @@ const galaxyTargets = [
     source: "https://www.eso.org/public/images/potw1726a/",
   },
   {
-    id: "crab", name: "蟹状脉冲星", english: "CRAB PULSAR", type: "中子星 · 脉冲星", model: "pulsar",
+    id: "crab", name: "蟹状脉冲星", english: "CRAB PULSAR", type: "中子星 · 脉冲星", model: "pulsar", labelPriority: 1,
     coordinates: [6500, 184.56, -5.78], constellation: "金牛座", color: 0x98ceff,
     fact: "自转约 30 圈／秒",
     story: "公元 1054 年，中国等地的观测者记下了一颗突然出现的客星。今天的蟹状星云是那次爆发留下的遗迹，中心的中子星持续给周围星云供能。",
@@ -39,7 +39,7 @@ const galaxyTargets = [
     source: "https://esahubble.org/images/heic0515a/",
   },
   {
-    id: "cygnus", name: "天鹅座 X-1", english: "CYGNUS X-1", type: "恒星级黑洞 · X 射线双星", model: "black-hole",
+    id: "cygnus", name: "天鹅座 X-1", english: "CYGNUS X-1", type: "恒星级黑洞 · X 射线双星", model: "black-hole", labelPriority: 2,
     coordinates: [7240, 71.33, 3.07], constellation: "天鹅座", color: 0xffce9c,
     fact: "2021 年射电测距研究估计约 21 倍太阳质量",
     story: "天鹅座 X-1 是最早被广泛确认的恒星级黑洞系统之一。蓝超巨伴星吹出的部分恒星风被捕获并加热，使系统成为显著的 X 射线源。",
@@ -49,7 +49,7 @@ const galaxyTargets = [
     research: "https://pubmed.ncbi.nlm.nih.gov/33602863/",
   },
   {
-    id: "orion", name: "猎户座大星云", english: "ORION NEBULA · M42", type: "发射星云 · 恒星形成区", model: "nebula",
+    id: "orion", name: "猎户座大星云", english: "ORION NEBULA · M42", type: "发射星云 · 恒星形成区", model: "nebula", labelPriority: 1,
     coordinates: [1500, 209.01, -19.38], constellation: "猎户座", color: 0xe6a2ec,
     fact: "著名年轻星团：猎户座四边形",
     story: "猎户座剑部的亮斑是一片恒星育婴室。年轻大质量恒星的紫外辐射让周边气体发光。哈勃还在这里发现了许多包围幼年恒星的原行星盘。",
@@ -58,7 +58,7 @@ const galaxyTargets = [
     source: "https://esahubble.org/images/heic0601a/",
   },
   {
-    id: "eagle", name: "鹰状星云 · 创生之柱", english: "EAGLE NEBULA · M16", type: "星云 · 恒星形成区", model: "pillars",
+    id: "eagle", name: "鹰状星云 · 创生之柱", english: "EAGLE NEBULA · M16", type: "星云 · 恒星形成区", model: "pillars", labelPriority: 2,
     coordinates: [6500, 16.95, .78], constellation: "巨蛇座", color: 0xd9bb97,
     fact: "柱状气体与尘埃结构延伸数光年",
     story: "创生之柱是鹰状星云中突出的致密气体与尘埃结构。附近的年轻大质量恒星正在雕刻柱体边缘。红外波段能穿过一部分尘埃，显露可见光图中被遮住的恒星。",
@@ -67,7 +67,7 @@ const galaxyTargets = [
     source: "https://esahubble.org/images/heic1501a/",
   },
   {
-    id: "pleiades", name: "昴星团", english: "PLEIADES · M45", type: "疏散星团", model: "cluster",
+    id: "pleiades", name: "昴星团", english: "PLEIADES · M45", type: "疏散星团", model: "cluster", labelPriority: 3,
     coordinates: [443, 166.57, -23.53], constellation: "金牛座", color: 0xa9c8ff,
     fact: "甚长基线射电测距约 443 光年",
     story: "又称七姊妹星团，夜空中几颗聚在一起的亮星只是众多成员的一部分。星团成员源自同一片气体环境，目前仍聚集在一起。附近的尘埃反射亮星的光，形成可见的反射星云。",
@@ -77,7 +77,7 @@ const galaxyTargets = [
     research: "https://science.nasa.gov/solar-system/skywatching/night-sky-network/spot-the-young-stars-of-the-hyades-and-pleiades/",
   },
   {
-    id: "aldebaran", name: "毕宿五", english: "ALDEBARAN", type: "红巨星", model: "giant",
+    id: "aldebaran", name: "毕宿五", english: "ALDEBARAN", type: "红巨星", model: "giant", labelPriority: 3,
     coordinates: [65, 180.97, -20.25], constellation: "金牛座", color: 0xffa454,
     fact: "光谱型 K5 III",
     story: "毕宿五常被称为金牛之眼。它比天空中看似挨在一起的毕星团更靠近太阳，和星团的重合来自视线投影。演化后的外层膨胀、表面温度降低，使它呈现明显的橙色。",
