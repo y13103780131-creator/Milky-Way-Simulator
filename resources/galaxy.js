@@ -31,7 +31,7 @@ try {
   startGalaxy();
 } catch (error) {
   console.error(error);
-  statusMessage.textContent = "无法启动三维场景。请在支持 WebGL 且开启硬件加速的浏览器中打开。";
+  statusMessage.textContent = "无法启动三维场景。请确认 WebView2 Runtime 和显卡驱动支持 WebGL。";
   statusMessage.hidden = false;
 }
 
@@ -558,7 +558,7 @@ function startGalaxy() {
   }
   async function showSolarExplorer() {
     if (location.protocol === "file:") {
-      statusMessage.textContent = "太阳系纹理需要本机服务。请双击「启动银河航图.cmd」，或在项目目录运行 node serve.mjs --open。";
+      statusMessage.textContent = "请从项目根目录启动「银河系漫游模拟器.exe」，以加载内嵌太阳系。";
       statusMessage.hidden = false;
       return;
     }
@@ -606,31 +606,19 @@ function startGalaxy() {
   document.querySelector("#help-toggle").addEventListener("click", () => helpDialog.showModal());
 
   const desktopBridge = window.chrome?.webview;
-  if (desktopBridge || document.fullscreenEnabled) {
+  if (desktopBridge) {
     fullscreenToggle.hidden = false;
     const showFullscreen = active => {
       fullscreenToggle.textContent = active ? "退出全屏" : "全屏";
       fullscreenToggle.setAttribute("aria-pressed", String(active));
     };
     showFullscreen(false);
-    if (desktopBridge) {
-      fullscreenToggle.addEventListener("click", () => desktopBridge.postMessage("galaxy:toggleFullscreen"));
-      desktopBridge.addEventListener("message", event => {
-        if (event.data === "galaxy:fullscreen:on" || event.data === "galaxy:fullscreen:off") {
-          showFullscreen(event.data === "galaxy:fullscreen:on");
-        }
-      });
-    } else {
-      fullscreenToggle.addEventListener("click", async () => {
-        try {
-          if (document.fullscreenElement) await document.exitFullscreen();
-          else await document.documentElement.requestFullscreen();
-        } catch (error) {
-          console.warn("Fullscreen unavailable", error);
-        }
-      });
-      document.addEventListener("fullscreenchange", () => showFullscreen(!!document.fullscreenElement));
-    }
+    fullscreenToggle.addEventListener("click", () => desktopBridge.postMessage("galaxy:toggleFullscreen"));
+    desktopBridge.addEventListener("message", event => {
+      if (event.data === "galaxy:fullscreen:on" || event.data === "galaxy:fullscreen:off") {
+        showFullscreen(event.data === "galaxy:fullscreen:on");
+      }
+    });
   }
   solarButton.addEventListener("click", () => {
     if (activeRegion) focusOnSolarLocation();

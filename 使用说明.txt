@@ -1,6 +1,6 @@
 银河系漫游模拟器 · Windows 桌面版 1.1
 
-启动：双击 MilkyWayExplorer.exe。换机时复制整个发布文件夹，保留 resources、DLL 和 exe.config。程序所需的银河系和太阳系资源均在随附目录中。
+启动：双击本目录的「银河系漫游模拟器.exe」。换机时复制整个「银河系漫游模拟器桌面版」文件夹，保留 resources、DLL 和 exe.config。银河系和内嵌太阳系资源均在 resources 内。
 
 运行环境：64 位 Windows 10 或 11、.NET Framework 4.7.2 或更高版本、Microsoft Edge WebView2 Runtime、支持 WebGL 的显卡和驱动。运行过程可离线，无需安装 Node.js 或太阳系漫游模拟器。WebView2 缓存写入当前 Windows 用户的本地应用数据目录。
 
