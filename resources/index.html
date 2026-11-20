@@ -5,15 +5,25 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b121b">
   <title>银河系漫游模拟器</title>
+  <link rel="icon" href="app.ico">
   <link rel="stylesheet" href="styles.css">
   <script defer src="vendor/three.min.js"></script>
   <script defer src="galaxy-volume.js"></script>
   <script defer src="stellar-system.js"></script>
+  <script defer src="galaxy-audio.js"></script>
   <script defer src="galaxy.js"></script>
 </head>
 <body>
+  <div id="startup" class="startup-screen" aria-hidden="true">
+    <div class="startup-brand">
+      <img src="app.ico" width="128" height="128" alt="">
+      <p class="startup-title">银河系漫游模拟器</p>
+      <p class="startup-english" lang="en">MILKY WAY EXPLORER</p>
+    </div>
+  </div>
+  <audio id="galaxy-bgm" preload="auto" loop hidden></audio>
   <header class="app-header" id="app-header">
-    <div class="brand"><span class="brand-mark" aria-hidden="true">✳</span><h1>银河系漫游模拟器</h1></div>
+    <div class="brand"><img class="brand-mark" src="app.ico" width="30" height="30" alt=""><h1>银河系漫游模拟器</h1></div>
     <div class="view-location" aria-label="航图位置">
       <button id="map-back" type="button" hidden>返回全域</button>
       <p id="map-caption" aria-live="polite">银河全域</p>
@@ -57,18 +67,45 @@
     <div class="quality-tools">
       <output id="render-size" title="实际渲染分辨率" aria-live="off"></output>
       <button id="picture-toggle" class="layer-btn" type="button" aria-controls="picture-settings" aria-expanded="false">画面</button>
+      <button id="audioButton" class="layer-btn" type="button" aria-controls="audioPanel" aria-expanded="false">声音</button>
     </div>
   </footer>
-  <section id="picture-settings" class="panel popover picture-settings" aria-labelledby="picture-title" hidden>
-    <div class="picture-heading">
+  <section id="picture-settings" class="panel settings-popover" aria-labelledby="picture-title" hidden>
+    <div class="settings-heading">
       <h2 id="picture-title">画面设置</h2>
       <button type="button" id="close-picture" aria-label="关闭画面设置">×</button>
     </div>
-    <label class="picture-range-label" for="picture-exposure">银河曝光 <output id="picture-exposure-value" for="picture-exposure">100%</output></label>
+    <label class="settings-row" for="picture-exposure">银河曝光 <output id="picture-exposure-value" for="picture-exposure">100%</output></label>
     <input id="picture-exposure" type="range" min="65" max="145" value="100">
-    <label class="picture-range-label" for="picture-dust">暗尘对比 <output id="picture-dust-value" for="picture-dust">100%</output></label>
+    <label class="settings-row" for="picture-dust">暗尘对比 <output id="picture-dust-value" for="picture-dust">100%</output></label>
     <input id="picture-dust" type="range" min="45" max="160" value="100">
     <button id="picture-reset" type="button">恢复默认</button>
+  </section>
+  <section id="audioPanel" class="panel settings-popover audio-panel" aria-labelledby="audio-title" hidden>
+    <div class="settings-heading">
+      <h2 id="audio-title">音乐与音效</h2>
+      <button id="closeAudio" type="button" aria-label="关闭音乐与音效设置">×</button>
+    </div>
+    <p id="musicSourceLabel" class="audio-caption">视频音乐</p>
+    <div class="settings-row">
+      <label for="musicEnabled">背景音乐</label>
+      <input id="musicEnabled" type="checkbox" checked>
+    </div>
+    <label class="settings-row" for="musicVolume">音乐音量 <output id="musicVolumeValue" for="musicVolume">35%</output></label>
+    <input id="musicVolume" type="range" min="0" max="100" value="35">
+    <div class="settings-row">
+      <label for="soundEnabled">操作音效</label>
+      <input id="soundEnabled" type="checkbox" checked>
+    </div>
+    <label class="settings-row" for="soundVolume">音效音量 <output id="soundVolumeValue" for="soundVolume">25%</output></label>
+    <input id="soundVolume" type="range" min="0" max="100" value="25">
+    <div class="audio-source-actions">
+      <button id="musicImport" type="button">选择本地音乐</button>
+      <input id="musicFile" type="file" accept="audio/*" hidden>
+      <button id="musicPreset" type="button" aria-pressed="true">视频音乐</button>
+      <button id="musicReset" type="button" aria-pressed="false">原创音乐</button>
+    </div>
+    <p id="audioStatus" class="audio-note" role="status"></p>
   </section>
   <button id="hud-restore" type="button" aria-keyshortcuts="H" hidden>显示界面 · H</button>
   <p id="status" class="status" role="status" hidden></p>

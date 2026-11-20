@@ -6,8 +6,8 @@ using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
-[assembly: AssemblyVersion("1.3.1.0")]
-[assembly: AssemblyFileVersion("1.3.1.0")]
+[assembly: AssemblyVersion("1.4.0.0")]
+[assembly: AssemblyFileVersion("1.4.0.0")]
 [assembly: AssemblyTitle("银河系漫游模拟器")]
 [assembly: AssemblyProduct("银河系漫游模拟器")]
 [assembly: AssemblyDescription("银河航图 Windows 桌面版")]
@@ -17,8 +17,11 @@ internal sealed class GalaxyWindow : Form
     private const string AppTitle = "银河系漫游模拟器";
     private const string HostName = "milky-way-atlas.example";
     private const string Origin = "https://" + HostName;
+    private static readonly string ResourcesDirectory =
+        Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "resources");
 
     private readonly WebView2 view = new WebView2();
+    private readonly Icon appIcon;
     private bool fullscreen;
     private Rectangle windowBounds;
     private FormWindowState windowState = FormWindowState.Maximized;
@@ -26,6 +29,10 @@ internal sealed class GalaxyWindow : Form
     private GalaxyWindow()
     {
         Text = AppTitle;
+        string iconPath = Path.Combine(ResourcesDirectory, "app.ico");
+        appIcon = File.Exists(iconPath) ? new Icon(iconPath) : Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        if (appIcon != null) Icon = appIcon;
+        ShowInTaskbar = true;
         StartPosition = FormStartPosition.Manual;
         AutoScaleMode = AutoScaleMode.Dpi;
         ClientSize = new Size(1100, 700);
@@ -48,16 +55,15 @@ internal sealed class GalaxyWindow : Form
     {
         try
         {
-            string resources = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "resources");
-            if (!File.Exists(Path.Combine(resources, "index.html")) ||
-                !File.Exists(Path.Combine(resources, "solar", "index.html")))
+            if (!File.Exists(Path.Combine(ResourcesDirectory, "index.html")) ||
+                !File.Exists(Path.Combine(ResourcesDirectory, "solar", "index.html")))
                 throw new DirectoryNotFoundException("请保留发布目录中的完整 resources 文件夹。");
 
             string profile = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "MilkyWayExplorer", "WebView2");
             var options = new CoreWebView2EnvironmentOptions(
-                "--disable-background-networking", null, null, false);
+                "--disable-background-networking --autoplay-policy=no-user-gesture-required", null, null, false);
             var environment = await CoreWebView2Environment.CreateAsync(null, profile, options);
             if (IsDisposed) return;
             await view.EnsureCoreWebView2Async(environment);
@@ -69,7 +75,7 @@ internal sealed class GalaxyWindow : Form
             browser.Settings.AreBrowserAcceleratorKeysEnabled = false;
             browser.Settings.IsZoomControlEnabled = false;
             view.ZoomFactor = 1.0;
-            browser.SetVirtualHostNameToFolderMapping(HostName, resources, CoreWebView2HostResourceAccessKind.Deny);
+            browser.SetVirtualHostNameToFolderMapping(HostName, ResourcesDirectory, CoreWebView2HostResourceAccessKind.Deny);
             browser.NavigationStarting += (source, request) => { request.Cancel = !IsAppUrl(request.Uri); };
             browser.NewWindowRequested += (source, request) => { request.Handled = true; };
             browser.AddWebResourceRequestedFilter("http*", CoreWebView2WebResourceContext.All);
@@ -166,6 +172,12 @@ internal sealed class GalaxyWindow : Form
         MessageBox.Show(this, "无法启动银河航图。\n\n" + detail, AppTitle,
             MessageBoxButtons.OK, MessageBoxIcon.Error);
         Close();
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (disposing && appIcon != null) appIcon.Dispose();
     }
 
     [STAThread]

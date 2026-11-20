@@ -10,6 +10,7 @@ if (-not (Test-Path -LiteralPath $compiler -PathType Leaf)) {
 $runtimeFiles = @(
     "$programName.config", 'Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.WinForms.dll'
     'WebView2Loader.dll', 'resources\index.html', 'resources\solar\index.html'
+    'resources\app.ico', 'resources\galaxy-audio.js', 'resources\solar\assets\user-galaxy-bgm.mp4'
 )
 foreach ($file in $runtimeFiles) {
     if (-not (Test-Path -LiteralPath (Join-Path $project $file) -PathType Leaf)) {
@@ -25,6 +26,7 @@ try {
         '/nologo', '/target:winexe', '/platform:x64', '/optimize+', '/codepage:65001'
         "/out:$candidate"
         "/win32manifest:$(Join-Path $project 'app.manifest')"
+        "/win32icon:$(Join-Path $project 'resources\app.ico')"
         '/reference:System.dll', '/reference:System.Drawing.dll', '/reference:System.Windows.Forms.dll'
         "/reference:$(Join-Path $project 'Microsoft.Web.WebView2.Core.dll')"
         "/reference:$(Join-Path $project 'Microsoft.Web.WebView2.WinForms.dll')"

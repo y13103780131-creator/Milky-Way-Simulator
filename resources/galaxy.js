@@ -34,13 +34,32 @@ const pictureExposure = document.querySelector("#picture-exposure");
 const pictureDust = document.querySelector("#picture-dust");
 const exposureValue = document.querySelector("#picture-exposure-value");
 const dustValue = document.querySelector("#picture-dust-value");
+const startup = document.querySelector("#startup");
+const startupDeadline = performance.now() + 1100;
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
-try {
-  startGalaxy();
-} catch (error) {
-  console.error(error);
-  statusMessage.textContent = "无法启动三维场景。请确认 WebView2 Runtime 和显卡驱动支持 WebGL。";
-  statusMessage.hidden = false;
+// Give the opening logo a paint before initializing the 3D scene.
+requestAnimationFrame(() => requestAnimationFrame(() => {
+  try {
+    startGalaxy();
+  } catch (error) {
+    console.error(error);
+    startup.hidden = true;
+    statusMessage.textContent = "无法启动三维场景。请确认 WebView2 Runtime 和显卡驱动支持 WebGL。";
+    statusMessage.hidden = false;
+  }
+}));
+
+function revealGalaxy() {
+  if (reduceMotion.matches) {
+    startup.hidden = true;
+    return;
+  }
+  setTimeout(() => {
+    startup.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 360, easing: "ease-out" }).onfinish = () => {
+      startup.hidden = true;
+    };
+  }, Math.max(0, startupDeadline - performance.now()));
 }
 
 function startGalaxy() {
@@ -494,6 +513,7 @@ function startGalaxy() {
   }
 
   function startFlight(destination, route, onArrival = null) {
+    window.galaxyAudio?.playTravelSound();
     const begin = { heading, elevation, distance, roll, target: target.clone() };
     const gap = begin.target.distanceTo(destination.target);
     const crest = begin.target.clone().lerp(destination.target, .5);
@@ -587,6 +607,7 @@ function startGalaxy() {
     }
     if (solarDialog.open) return;
     setPictureOpen(false);
+    window.galaxyAudio?.closePanel(document);
     solarDialog.showModal();
     solarError.hidden = true;
     solarFrame.hidden = true;
@@ -620,7 +641,10 @@ function startGalaxy() {
   catalogToggle.addEventListener("click", () => setCatalogOpen(catalog.hidden));
   function setHudVisible(visible) {
     hudVisible = visible;
-    if (!visible) setPictureOpen(false);
+    if (!visible) {
+      setPictureOpen(false);
+      window.galaxyAudio?.closePanel(document);
+    }
     document.body.classList.toggle("hud-hidden", !visible);
     hudRestore.hidden = visible;
     (visible ? hudToggle : hudRestore).focus({ preventScroll: true });
@@ -630,15 +654,18 @@ function startGalaxy() {
   hudRestore.addEventListener("click", () => setHudVisible(true));
   document.querySelector("#help-toggle").addEventListener("click", () => {
     setPictureOpen(false);
+    window.galaxyAudio?.closePanel(document);
     helpDialog.showModal();
   });
   function setPictureOpen(open, restoreFocus = false) {
+    if (open) window.galaxyAudio?.closePanel(document);
     pictureSettings.hidden = !open;
     pictureToggle.setAttribute("aria-expanded", String(open));
     if (open) pictureExposure.focus({ preventScroll: true });
     else if (restoreFocus) pictureToggle.focus({ preventScroll: true });
   }
   pictureToggle.addEventListener("click", () => setPictureOpen(pictureSettings.hidden));
+  document.querySelector("#audioButton").addEventListener("click", () => setPictureOpen(false));
   document.querySelector("#close-picture").addEventListener("click", () => setPictureOpen(false, true));
   function applyPicture() {
     exposureValue.value = `${pictureExposure.value}%`;
@@ -769,6 +796,10 @@ function startGalaxy() {
   });
   window.addEventListener("keydown", event => {
     if (solarDialog.open || helpDialog.open || event.defaultPrevented) return;
+    if (event.key === "Escape" && window.galaxyAudio?.closePanel(document, true)) {
+      event.preventDefault();
+      return;
+    }
     if (event.key === "Escape" && !pictureSettings.hidden) {
       event.preventDefault();
       setPictureOpen(false, true);
@@ -845,6 +876,7 @@ function startGalaxy() {
     marker.style.left = `${left}px`;
     marker.style.top = `${top}px`;
   }
+  let firstFrame = true;
   renderer.setAnimationLoop(now => {
     // Pixels can change when moving between monitors even if the CSS dimensions stay fixed.
     if ((window.devicePixelRatio || 1) !== displayPixelRatio) resize();
@@ -917,5 +949,9 @@ function startGalaxy() {
     }
     projectMarker(solarLabel, solarPoint, hudVisible && solarVisible && !activeRegion && !flight);
     renderer.render(scene, camera);
+    if (firstFrame) {
+      firstFrame = false;
+      revealGalaxy();
+    }
   });
 }

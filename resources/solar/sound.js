@@ -1,6 +1,8 @@
 'use strict';
 // Original generative ambient score and UI sounds; synthesized locally with Web Audio.
 (()=>{
+ const shared=window.parent!==window&&new URLSearchParams(location.search).get('embedded')==='galaxy'&&window.parent.galaxyAudio;
+ if(shared){shared.attachControls(document);window.playTravelSound=shared.playTravelSound;return}
  const $=s=>document.querySelector(s),panel=$('#audioPanel'),button=$('#audioButton');
  const musicEnabled=$('#musicEnabled'),musicVolume=$('#musicVolume'),soundEnabled=$('#soundEnabled'),soundVolume=$('#soundVolume');
  let ctx=null,musicBus=null,effectsBus=null,delay=null,feedback=null,timer=null,nextTime=0,step=0,musicOn=false,customAudio=null,customUrl=null;
