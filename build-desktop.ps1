@@ -35,7 +35,7 @@ try {
 
     # Keep the existing executable intact until compilation succeeds.
     if ([IO.File]::Exists($program)) {
-        [IO.File]::Replace($candidate, $program, (Join-Path $stage 'previous.exe'))
+        [IO.File]::Replace($candidate, $program, [NullString]::Value)
     } else {
         [IO.File]::Move($candidate, $program)
     }

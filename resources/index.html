@@ -13,31 +13,35 @@
 </head>
 <body>
   <header class="app-header" id="app-header">
-    <div class="brand"><span class="brand-mark" aria-hidden="true"></span><h1>银河系漫游模拟器</h1></div>
-    <div class="navigation" aria-label="航图位置">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">✳</span><h1>银河系漫游模拟器</h1></div>
+    <div class="view-location" aria-label="航图位置">
       <button id="map-back" type="button" hidden>返回全域</button>
       <p id="map-caption" aria-live="polite">银河全域</p>
     </div>
     <div class="header-actions">
-      <button id="help-toggle" type="button" aria-label="操作说明" title="操作说明">?</button>
-      <button id="hud-toggle" type="button" aria-keyshortcuts="H" title="隐藏界面 (H)">隐藏界面</button>
-      <button id="fullscreen-toggle" type="button" title="切换全屏" hidden>全屏</button>
+      <button id="help-toggle" class="circle" type="button" aria-label="操作说明" title="操作说明">?</button>
+      <button id="hud-toggle" class="hud-toggle" type="button" aria-keyshortcuts="H" title="隐藏界面 (H)">隐藏界面</button>
+      <button id="fullscreen-toggle" class="hud-toggle" type="button" title="切换全屏 (F11)" aria-keyshortcuts="F11" hidden><span id="fullscreen-label">进入全屏</span><span class="key-hint" aria-hidden="true"> · F11</span></button>
+      <button id="exit-app" class="hud-toggle desktop-exit" type="button" aria-label="退出程序" title="退出程序" hidden><span aria-hidden="true">⏻</span><span class="exit-label">退出程序</span></button>
     </div>
   </header>
   <main id="viewport" aria-label="银河系三维场景" tabindex="0"></main>
   <div class="catalog-dock">
     <button id="catalog-toggle" class="panel-toggle" type="button" aria-controls="catalog" aria-expanded="false">探索目录</button>
     <aside id="catalog" class="panel" aria-labelledby="catalog-title" hidden>
-      <h2 id="catalog-title">银河区域</h2>
+      <div class="catalog-tabs"><h2 id="catalog-title">银河区域</h2></div>
       <nav id="catalog-items" aria-label="探索目标"></nav>
     </aside>
   </div>
-  <aside id="target-panel" class="panel target-panel" aria-labelledby="target-title">
-    <p class="target-level" id="target-level">银河全域</p>
+  <aside id="target-panel" class="panel details" aria-labelledby="target-title">
     <h2 id="target-title">银河系</h2>
-    <p id="target-summary">选择银河区域，沿航图逐级抵近。</p>
+    <div id="target-english" class="english" lang="en">MILKY WAY</div>
+    <details class="profile-info">
+      <summary id="target-info-label">区域资料</summary>
+      <p id="target-summary">沿航图可抵近银心和银河旋臂。</p>
+    </details>
   </aside>
-  <footer class="toolbar" id="toolbar">
+  <footer class="bottom" id="toolbar">
     <nav class="view-tools" aria-label="预设视角">
       <button type="button" data-view="tilt" aria-pressed="true">斜视</button>
       <button type="button" data-view="top" aria-pressed="false">俯视</button>
@@ -45,29 +49,20 @@
       <button type="button" data-view="core" aria-pressed="false">银心</button>
     </nav>
     <div class="map-tools">
-      <button id="map-toggle" type="button" aria-pressed="true">航图标记</button>
-      <button id="solar-location" type="button" aria-pressed="false">太阳位置</button>
-      <button id="solar-shortcut" type="button">前往太阳系</button>
+      <button id="map-toggle" class="layer-btn" type="button" aria-pressed="true">航图标记</button>
+      <button id="solar-location" class="layer-btn" type="button" aria-pressed="false">太阳位置</button>
+      <button id="solar-shortcut" class="layer-btn" type="button">前往太阳系</button>
       <button id="open-solar" type="button" hidden>打开太阳系模拟器</button>
     </div>
     <div class="quality-tools">
-      <output id="render-size" for="render-quality" title="实际渲染分辨率" aria-live="off"></output>
-      <button id="picture-toggle" type="button" aria-controls="picture-settings" aria-expanded="false">画面</button>
+      <output id="render-size" title="实际渲染分辨率" aria-live="off"></output>
+      <button id="picture-toggle" class="layer-btn" type="button" aria-controls="picture-settings" aria-expanded="false">画面</button>
     </div>
   </footer>
-  <section id="picture-settings" class="panel picture-settings" aria-labelledby="picture-title" hidden>
+  <section id="picture-settings" class="panel popover picture-settings" aria-labelledby="picture-title" hidden>
     <div class="picture-heading">
       <h2 id="picture-title">画面设置</h2>
       <button type="button" id="close-picture" aria-label="关闭画面设置">×</button>
-    </div>
-    <div class="picture-quality">
-      <label for="render-quality">渲染画质</label>
-      <select id="render-quality">
-        <option value="auto" selected>自动</option>
-        <option value="detail">高清</option>
-        <option value="native">原生</option>
-        <option value="smooth">流畅</option>
-      </select>
     </div>
     <label class="picture-range-label" for="picture-exposure">银河曝光 <output id="picture-exposure-value" for="picture-exposure">100%</output></label>
     <input id="picture-exposure" type="range" min="65" max="145" value="100">
@@ -83,8 +78,7 @@
       <dl>
         <dt>鼠标</dt><dd>左键拖动旋转，滚轮缩放，右键拖动平移。</dd>
         <dt>触屏</dt><dd>单指旋转，双指缩放或平移。</dd>
-        <dt>键盘</dt><dd>方向键旋转，+ / − 缩放，Esc 返回上一级，H 隐藏或恢复界面。</dd>
-        <dt>画质</dt><dd>自动适应屏幕。高清提升内部渲染分辨率，原生按屏幕像素渲染，流畅适合负载较高时使用。</dd>
+        <dt>键盘</dt><dd>方向键旋转，+ / − 缩放，Esc 返回上一级，H 隐藏或恢复界面，F11 切换全屏。</dd>
       </dl>
     </form>
   </dialog>

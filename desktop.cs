@@ -6,8 +6,8 @@ using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
-[assembly: AssemblyVersion("1.2.0.0")]
-[assembly: AssemblyFileVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.3.0.0")]
+[assembly: AssemblyFileVersion("1.3.0.0")]
 [assembly: AssemblyTitle("银河系漫游模拟器")]
 [assembly: AssemblyProduct("银河系漫游模拟器")]
 [assembly: AssemblyDescription("银河航图 Windows 桌面版")]
@@ -21,16 +21,22 @@ internal sealed class GalaxyWindow : Form
     private readonly WebView2 view = new WebView2();
     private bool fullscreen;
     private Rectangle windowBounds;
-    private FormWindowState windowState;
+    private FormWindowState windowState = FormWindowState.Maximized;
 
     private GalaxyWindow()
     {
         Text = AppTitle;
-        StartPosition = FormStartPosition.CenterScreen;
+        StartPosition = FormStartPosition.Manual;
         AutoScaleMode = AutoScaleMode.Dpi;
         ClientSize = new Size(1100, 700);
         MinimumSize = new Size(480, 360);
-        WindowState = FormWindowState.Maximized;
+        Screen screen = Screen.FromPoint(Cursor.Position);
+        Rectangle workArea = screen.WorkingArea;
+        int width = Math.Min(Width, workArea.Width);
+        int height = Math.Min(Height, workArea.Height);
+        windowBounds = new Rectangle(workArea.Left + (workArea.Width - width) / 2,
+            workArea.Top + (workArea.Height - height) / 2, width, height);
+        EnterFullscreen(screen);
         BackColor = Color.FromArgb(7, 9, 16);
         view.DefaultBackgroundColor = BackColor;
         view.Dock = DockStyle.Fill;
@@ -61,6 +67,8 @@ internal sealed class GalaxyWindow : Form
             browser.Settings.AreDefaultContextMenusEnabled = false;
             browser.Settings.AreDevToolsEnabled = false;
             browser.Settings.AreBrowserAcceleratorKeysEnabled = false;
+            browser.Settings.IsZoomControlEnabled = false;
+            view.ZoomFactor = 1.0;
             browser.SetVirtualHostNameToFolderMapping(HostName, resources, CoreWebView2HostResourceAccessKind.Deny);
             browser.NavigationStarting += (source, request) => { request.Cancel = !IsAppUrl(request.Uri); };
             browser.NewWindowRequested += (source, request) => { request.Handled = true; };
@@ -106,8 +114,11 @@ internal sealed class GalaxyWindow : Form
 
     private void ReceiveWebMessage(object sender, CoreWebView2WebMessageReceivedEventArgs message)
     {
-        if (IsAppUrl(message.Source) && message.WebMessageAsJson == "\"galaxy:toggleFullscreen\"")
+        if (!IsAppUrl(message.Source)) return;
+        if (message.WebMessageAsJson == "\"galaxy:toggleFullscreen\"")
             ToggleFullscreen();
+        else if (message.WebMessageAsJson == "\"galaxy:exit\"")
+            Close();
     }
 
     protected override bool ProcessCmdKey(ref Message message, Keys keyData)
@@ -124,21 +135,23 @@ internal sealed class GalaxyWindow : Form
             FormBorderStyle = FormBorderStyle.Sizable;
             Bounds = windowBounds;
             WindowState = windowState;
-            TopMost = false;
             fullscreen = false;
         }
         else
         {
             windowState = WindowState;
             windowBounds = windowState == FormWindowState.Normal ? Bounds : RestoreBounds;
-            Rectangle screen = Screen.FromControl(this).Bounds;
-            WindowState = FormWindowState.Normal;
-            FormBorderStyle = FormBorderStyle.None;
-            Bounds = screen;
-            TopMost = true;
-            fullscreen = true;
+            EnterFullscreen(Screen.FromControl(this));
         }
         PublishFullscreen();
+    }
+
+    private void EnterFullscreen(Screen screen)
+    {
+        WindowState = FormWindowState.Normal;
+        FormBorderStyle = FormBorderStyle.None;
+        Bounds = screen.Bounds;
+        fullscreen = true;
     }
 
     private void PublishFullscreen()
