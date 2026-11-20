@@ -13,6 +13,19 @@ const solarError = document.querySelector("#solar-load-error");
 const mapToggle = document.querySelector("#map-toggle");
 const mapCaption = document.querySelector("#map-caption");
 const mapBack = document.querySelector("#map-back");
+const catalogToggle = document.querySelector("#catalog-toggle");
+const catalog = document.querySelector("#catalog");
+const catalogTitle = document.querySelector("#catalog-title");
+const catalogItems = document.querySelector("#catalog-items");
+const targetLevel = document.querySelector("#target-level");
+const targetTitle = document.querySelector("#target-title");
+const targetSummary = document.querySelector("#target-summary");
+const hudToggle = document.querySelector("#hud-toggle");
+const hudRestore = document.querySelector("#hud-restore");
+const helpDialog = document.querySelector("#help");
+const fullscreenToggle = document.querySelector("#fullscreen-toggle");
+const renderQuality = document.querySelector("#render-quality");
+const renderSize = document.querySelector("#render-size");
 
 try {
   startGalaxy();
@@ -25,7 +38,11 @@ try {
 function startGalaxy() {
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
   renderer.setClearColor(0x060810);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.35));
+  const gl = renderer.getContext();
+  const maxViewport = gl.getParameter(gl.MAX_VIEWPORT_DIMS);
+  const maxRenderbuffer = gl.getParameter(gl.MAX_RENDERBUFFER_SIZE);
+  const widthLimit = Math.min(maxViewport[0], maxRenderbuffer);
+  const heightLimit = Math.min(maxViewport[1], maxRenderbuffer);
   viewport.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
@@ -104,7 +121,7 @@ function startGalaxy() {
       gl_FragColor = vec4(vTint, body * texture * vDetail.x * layerOpacity);
     }
   `;
-  const pointSizeLimit = renderer.getContext().getParameter(renderer.getContext().ALIASED_POINT_SIZE_RANGE)[1];
+  const pointSizeLimit = gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1];
   const pointMaterials = [];
   function cloudLayer(parent, count, sample, fragment, limit) {
     const positions = new Float32Array(count * 3);
@@ -130,7 +147,7 @@ function startGalaxy() {
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
-    pointMaterials.push(material);
+    pointMaterials.push({ material, limit });
     const layer = new THREE.Points(geometry, material);
     layer.frustumCulled = false;
     parent.add(layer);
@@ -342,6 +359,7 @@ function startGalaxy() {
   let roll = desired.roll;
   let width = 1;
   let height = 1;
+  let displayPixelRatio = 0;
   let solarVisible = false;
   let needsRender = true;
   let showMap = true;
@@ -350,14 +368,62 @@ function startGalaxy() {
   let focusedWorld = null;
   let flight = null;
   let solarRequest = null;
+  let hudVisible = true;
+  let catalogTargets = null;
+  const catalogSpace = window.matchMedia("(min-width: 931px) and (min-height: 480px)");
+  const emptyTargets = [];
+
+  function setCatalogOpen(open) {
+    catalog.hidden = !open;
+    catalogToggle.setAttribute("aria-expanded", String(open));
+  }
+
+  function updateCatalog() {
+    const targets = activeStar ? (activeStar.solar ? emptyTargets : system.worlds)
+      : activeRegion ? activeRegion.stars : regions;
+    const level = focusedWorld ? "示意行星" : activeStar ? "恒星系统" : activeRegion ? "银河区域" : "银河全域";
+    const name = focusedWorld?.name ?? (activeStar?.solar ? "太阳系" : activeStar?.name) ?? activeRegion?.name ?? "银河系";
+    const summary = focusedWorld ? activeStar.name + "的示意行星"
+      : activeStar?.solar ? "可进入内嵌太阳系模拟器，继续探索行星与卫星。"
+      : activeStar ? `${targets.length} 颗示意行星可供观察。`
+      : activeRegion ? `${targets.length} 个恒星目标可供探索。`
+      : `航图包含 ${targets.length} 个可探索的银河区域。`;
+    targetLevel.textContent = level;
+    targetTitle.textContent = name;
+    targetSummary.textContent = summary;
+    catalogTitle.textContent = activeStar ? (activeStar.solar ? "太阳系" : "行星目录")
+      : activeRegion ? "恒星目录" : "银河区域";
+
+    if (catalogTargets !== targets) {
+      catalogTargets = targets;
+      catalogItems.replaceChildren(...targets.map(target => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = target.name;
+        button.addEventListener("click", () => {
+          if (!catalogSpace.matches) setCatalogOpen(false);
+          target.marker.click();
+        });
+        return button;
+      }));
+      if (!targets.length) {
+        const note = document.createElement("p");
+        note.textContent = "通过底部按钮打开太阳系模拟器。";
+        catalogItems.appendChild(note);
+      }
+    }
+    targets.forEach((target, index) => {
+      catalogItems.children[index].setAttribute("aria-current", String(target === focusedWorld));
+    });
+  }
 
   function updateMap() {
-    mapOverlay.visible = showMap && !activeRegion;
-    localOverlay.visible = showMap && !!activeRegion && !activeStar && !flight;
-    routes.visible = showMap && !!flight?.route;
+    const displayMap = hudVisible && showMap;
+    mapOverlay.visible = displayMap && !activeRegion;
+    localOverlay.visible = displayMap && !!activeRegion && !activeStar && !flight;
+    routes.visible = displayMap && !!flight?.route;
     viewport.dataset.level = activeStar ? "system" : activeRegion ? "cluster" : "galaxy";
     viewport.setAttribute("aria-busy", String(!!flight));
-    mapCaption.hidden = !showMap && !activeRegion;
     const trail = activeRegion ? [activeRegion.name, activeStar?.solar ? "太阳系" : activeStar?.name, focusedWorld?.name].filter(Boolean) : ["银河全域"];
     if (activeStar && !activeStar.solar) trail[trail.length - 1] += "（示意）";
     const label = (flight?.route ? "航渡中 · " : "") + trail.join(" / ");
@@ -365,7 +431,9 @@ function startGalaxy() {
     mapBack.hidden = !activeRegion;
     mapBack.textContent = focusedWorld ? "返回恒星系统" : activeStar ? "返回星群" : "返回全域";
     openSolar.hidden = !activeStar?.solar || !!flight;
+    solarShortcut.hidden = !openSolar.hidden;
     if (!activeStar?.solar) statusMessage.hidden = true;
+    updateCatalog();
     needsRender = true;
   }
 
@@ -523,6 +591,47 @@ function startGalaxy() {
   };
 
   viewButtons.forEach(button => button.addEventListener("click", () => selectView(button.dataset.view)));
+  catalogSpace.addEventListener("change", event => setCatalogOpen(event.matches));
+  setCatalogOpen(catalogSpace.matches);
+  catalogToggle.addEventListener("click", () => setCatalogOpen(catalog.hidden));
+  function setHudVisible(visible) {
+    hudVisible = visible;
+    document.body.classList.toggle("hud-hidden", !visible);
+    hudRestore.hidden = visible;
+    (visible ? hudToggle : hudRestore).focus({ preventScroll: true });
+    updateMap();
+  }
+  hudToggle.addEventListener("click", () => setHudVisible(false));
+  hudRestore.addEventListener("click", () => setHudVisible(true));
+  document.querySelector("#help-toggle").addEventListener("click", () => helpDialog.showModal());
+
+  const desktopBridge = window.chrome?.webview;
+  if (desktopBridge || document.fullscreenEnabled) {
+    fullscreenToggle.hidden = false;
+    const showFullscreen = active => {
+      fullscreenToggle.textContent = active ? "退出全屏" : "全屏";
+      fullscreenToggle.setAttribute("aria-pressed", String(active));
+    };
+    showFullscreen(false);
+    if (desktopBridge) {
+      fullscreenToggle.addEventListener("click", () => desktopBridge.postMessage("galaxy:toggleFullscreen"));
+      desktopBridge.addEventListener("message", event => {
+        if (event.data === "galaxy:fullscreen:on" || event.data === "galaxy:fullscreen:off") {
+          showFullscreen(event.data === "galaxy:fullscreen:on");
+        }
+      });
+    } else {
+      fullscreenToggle.addEventListener("click", async () => {
+        try {
+          if (document.fullscreenElement) await document.exitFullscreen();
+          else await document.documentElement.requestFullscreen();
+        } catch (error) {
+          console.warn("Fullscreen unavailable", error);
+        }
+      });
+      document.addEventListener("fullscreenchange", () => showFullscreen(!!document.fullscreenElement));
+    }
+  }
   solarButton.addEventListener("click", () => {
     if (activeRegion) focusOnSolarLocation();
     else setSolarVisible(!solarVisible);
@@ -620,7 +729,14 @@ function startGalaxy() {
     clearView();
   });
   window.addEventListener("keydown", event => {
-    if (event.key !== "Escape" || !activeRegion || solarDialog.open || event.defaultPrevented) return;
+    if (solarDialog.open || helpDialog.open || event.defaultPrevented) return;
+    if (event.key.toLowerCase() === "h" && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey &&
+        !event.target.closest("input, select, textarea, [contenteditable]")) {
+      event.preventDefault();
+      setHudVisible(!hudVisible);
+      return;
+    }
+    if (event.key !== "Escape" || !activeRegion) return;
     goBack();
     if (mapBack.hidden) mapToggle.focus();
     else mapBack.focus({ preventScroll: true });
@@ -628,17 +744,33 @@ function startGalaxy() {
 
   function resize() {
     needsRender = true;
+    const oldAspect = camera.aspect;
     width = Math.max(1, viewport.clientWidth);
     height = Math.max(1, viewport.clientHeight);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
-    renderer.setSize(width, height);
-    const scale = height * renderer.getPixelRatio() / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
-    pointMaterials.forEach(material => { material.uniforms.screenScale.value = scale; });
+    const pixelBudget = { auto: 3840 * 2160, native: Infinity, smooth: 1920 * 1080 }[renderQuality.value];
+    displayPixelRatio = window.devicePixelRatio || 1;
+    const pixelRatio = Math.min(displayPixelRatio, widthLimit / width, heightLimit / height,
+      Math.sqrt(pixelBudget / (width * height)));
+    if (renderer.domElement.width !== Math.floor(width * pixelRatio) ||
+        renderer.domElement.height !== Math.floor(height * pixelRatio)) {
+      renderer.setDrawingBufferSize(width, height, pixelRatio);
+    }
+    const scale = gl.drawingBufferHeight / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+    for (const { material, limit } of pointMaterials) {
+      material.uniforms.screenScale.value = scale;
+      material.uniforms.maxSize.value = Math.min(limit * pixelRatio, pointSizeLimit);
+    }
+    renderSize.value = `${gl.drawingBufferWidth} × ${gl.drawingBufferHeight}`;
     const selected = viewButtons.find(button => button.getAttribute("aria-pressed") === "true");
-    if (selected && !flight) selectView(selected.dataset.view);
+    if (selected && !flight && oldAspect !== camera.aspect) {
+      desired.distance = views[selected.dataset.view].distance * Math.max(1, 1.26 / camera.aspect);
+    }
   }
-  window.addEventListener("resize", resize);
+  new ResizeObserver(resize).observe(viewport);
+  renderQuality.addEventListener("change", resize);
+  updateMap();
   resize();
   distance = desired.distance;
   target.copy(targetGoal);
@@ -657,6 +789,8 @@ function startGalaxy() {
     marker.style.top = `${(1 - projected.y) * height / 2}px`;
   }
   renderer.setAnimationLoop(now => {
+    // Pixels can change when moving between monitors even if the CSS dimensions stay fixed.
+    if ((window.devicePixelRatio || 1) !== displayPixelRatio) resize();
     const elapsed = Math.min((now - previousFrame) / 1000, .08);
     previousFrame = now;
     const moving = Math.abs(heading - desired.heading) > .00004
@@ -707,9 +841,10 @@ function startGalaxy() {
     volume.update(galaxyOpacity ** 1.7, volumeMoving);
     system.group.visible = nearSystem > .60;
     if (system.group.visible) system.faceCamera(camera);
-    const showStars = showMap && !!activeRegion && !activeStar && !flight;
+    const displayMap = hudVisible && showMap;
+    const showStars = displayMap && !!activeRegion && !activeStar && !flight;
     for (const region of regions) {
-      projectMarker(region.marker, region.position, showMap && !activeRegion && !flight && !(region.solar && solarVisible), .75);
+      projectMarker(region.marker, region.position, displayMap && !activeRegion && !flight && !(region.solar && solarVisible), .75);
       region.detail.visible = region === activeRegion && nearSystem < .99
         && camera.position.distanceTo(region.position) < 100;
       if (region.detail.visible) {
@@ -721,9 +856,9 @@ function startGalaxy() {
       }
     }
     for (const world of system.worlds) {
-      projectMarker(world.marker, world.position, showMap && !!activeStar && !activeStar.solar && !focusedWorld && !flight, .88);
+      projectMarker(world.marker, world.position, displayMap && !!activeStar && !activeStar.solar && !focusedWorld && !flight, .88);
     }
-    projectMarker(solarLabel, solarPoint, solarVisible && !activeRegion && !flight);
+    projectMarker(solarLabel, solarPoint, hudVisible && solarVisible && !activeRegion && !flight);
     renderer.render(scene, camera);
   });
 }

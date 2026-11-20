@@ -6,8 +6,8 @@ using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 [assembly: AssemblyTitle("银河系漫游模拟器")]
 [assembly: AssemblyProduct("银河系漫游模拟器")]
 [assembly: AssemblyDescription("银河航图 Windows 桌面版")]
@@ -27,6 +27,7 @@ internal sealed class GalaxyWindow : Form
     {
         Text = AppTitle;
         StartPosition = FormStartPosition.CenterScreen;
+        AutoScaleMode = AutoScaleMode.Dpi;
         ClientSize = new Size(1100, 700);
         MinimumSize = new Size(480, 360);
         WindowState = FormWindowState.Maximized;
@@ -70,6 +71,10 @@ internal sealed class GalaxyWindow : Form
                     request.Response = environment.CreateWebResourceResponse(null, 403, "Forbidden", "");
             };
             browser.WebMessageReceived += ReceiveWebMessage;
+            browser.NavigationCompleted += (source, navigation) =>
+            {
+                if (navigation.IsSuccess) PublishFullscreen();
+            };
 
             // Forward F11 from both the galaxy page and the same-origin solar iframe.
             await browser.AddScriptToExecuteOnDocumentCreatedAsync(@"
@@ -121,17 +126,25 @@ internal sealed class GalaxyWindow : Form
             WindowState = windowState;
             TopMost = false;
             fullscreen = false;
-            return;
         }
+        else
+        {
+            windowState = WindowState;
+            windowBounds = windowState == FormWindowState.Normal ? Bounds : RestoreBounds;
+            Rectangle screen = Screen.FromControl(this).Bounds;
+            WindowState = FormWindowState.Normal;
+            FormBorderStyle = FormBorderStyle.None;
+            Bounds = screen;
+            TopMost = true;
+            fullscreen = true;
+        }
+        PublishFullscreen();
+    }
 
-        windowState = WindowState;
-        windowBounds = windowState == FormWindowState.Normal ? Bounds : RestoreBounds;
-        Rectangle screen = Screen.FromControl(this).Bounds;
-        WindowState = FormWindowState.Normal;
-        FormBorderStyle = FormBorderStyle.None;
-        Bounds = screen;
-        TopMost = true;
-        fullscreen = true;
+    private void PublishFullscreen()
+    {
+        if (view.CoreWebView2 != null)
+            view.CoreWebView2.PostWebMessageAsString(fullscreen ? "galaxy:fullscreen:on" : "galaxy:fullscreen:off");
     }
 
     private void ShowStartupError(string detail)

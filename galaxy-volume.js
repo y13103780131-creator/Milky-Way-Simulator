@@ -3,7 +3,7 @@
 
 const GALAXY_RADIUS = 140;
 const GALAXY_HEIGHT = 28;
-const DENSITY_SIZE = 896;
+const DENSITY_SIZE = 1152;
 const GALAXY_BAR = -.22;
 
 // Each arm has its own pitch, onset, reach, width and population.
@@ -166,7 +166,7 @@ function createGalaxyVolume() {
     uniforms: {
       densityMap: { value: texture },
       opacityScale: { value: 1 },
-      sampleSpacing: { value: 1.15 },
+      sampleSpacing: { value: .85 },
     },
     vertexShader: /* glsl */ `
       varying vec3 volumePoint;
@@ -206,7 +206,7 @@ function createGalaxyVolume() {
         float lengthThroughDisk = exit - entry;
         if (lengthThroughDisk <= 0.) discard;
 
-        float dt = max(lengthThroughDisk / 160., sampleSpacing);
+        float dt = max(lengthThroughDisk / 192., sampleSpacing);
         float offset = .13 + .74 * pixelNoise(floor(gl_FragCoord.xy));
         vec3 p = eye + ray * (entry + dt * offset);
         vec3 advance = ray * dt;
@@ -214,7 +214,7 @@ function createGalaxyVolume() {
         vec3 light = vec3(0.);
         float transmission = 1.;
 
-        for (int i = 0; i < 160; i++) {
+        for (int i = 0; i < 192; i++) {
           if (remaining <= 0. || transmission < .024) break;
           float segment = min(dt, remaining);
           vec3 samplePoint = p - ray * (dt - segment) * offset;
@@ -287,7 +287,7 @@ function createGalaxyVolume() {
     data,
     update(opacity, inMotion) {
       material.uniforms.opacityScale.value = opacity;
-      material.uniforms.sampleSpacing.value = inMotion ? 4.0 : 1.15;
+      material.uniforms.sampleSpacing.value = inMotion ? 4.0 : .85;
     },
   };
 }
