@@ -364,7 +364,7 @@ function startGalaxy() {
   const labelBands = [[70, 130], [48, 98], [28, 66]];
 
   const views = {
-    tilt: { heading: -.22, elevation: .87, distance: 344, roll: -.40, target: [1, -3, 0] },
+    tilt: { heading: -.22, elevation: .87, distance: 344, roll: -.40, target: [0, 0, 0] },
     top: { heading: .06, elevation: 1.545, distance: 354, roll: -.13, target: [0, 0, 0] },
     edge: { heading: .17, elevation: .088, distance: 274, roll: -.09, target: [0, 0, 0] },
     core: { heading: -.62, elevation: .44, distance: 103, roll: -.09, target: [0, 0, 0] },
@@ -743,11 +743,10 @@ function startGalaxy() {
     cancelFlight();
     panRight.setFromMatrixColumn(camera.matrixWorld, 0);
     panUp.setFromMatrixColumn(camera.matrixWorld, 1);
-    const scale = desired.distance * .66 / height;
+    const scale = 2 * distance * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / height;
     targetGoal.addScaledVector(panRight, -dx * scale).addScaledVector(panUp, dy * scale);
     const center = activeStar?.position ?? activeRegion?.position;
     if (center) targetGoal.sub(center).clampLength(0, activeStar ? 6 : 22).add(center);
-    else targetGoal.clampLength(0, 155);
   }
   function zoom(amount) {
     cancelFlight();
@@ -761,20 +760,31 @@ function startGalaxy() {
   function pointerPosition(event) {
     return new THREE.Vector2(event.clientX, event.clientY);
   }
-  renderer.domElement.addEventListener("contextmenu", event => event.preventDefault());
-  renderer.domElement.addEventListener("pointerdown", event => {
+  viewport.addEventListener("contextmenu", event => event.preventDefault());
+  viewport.addEventListener("pointerdown", event => {
     if (event.button > 2) return;
-    viewport.focus({ preventScroll: true });
-    renderer.domElement.setPointerCapture(event.pointerId);
-    pointers.set(event.pointerId, { point: pointerPosition(event), pan: event.button !== 0 || event.shiftKey });
+    const panorama = !activeRegion && !activeStar;
+    const pan = !event.altKey && (panorama || event.button !== 0 || event.shiftKey);
+    pointers.set(event.pointerId, { point: pointerPosition(event), pan, dragging: false });
+    if (!event.target.closest(".map-marker")) {
+      viewport.focus({ preventScroll: true });
+      viewport.setPointerCapture(event.pointerId);
+    }
   });
-  renderer.domElement.addEventListener("pointermove", event => {
+  viewport.addEventListener("pointermove", event => {
     const pointer = pointers.get(event.pointerId);
     if (!pointer) return;
     const next = pointerPosition(event);
     const dx = next.x - pointer.point.x;
     const dy = next.y - pointer.point.y;
     const other = [...pointers.values()].find(entry => entry !== pointer);
+    // Keep label clicks intact until pointer motion establishes a drag.
+    if (!pointer.dragging) {
+      if (!other && dx * dx + dy * dy < 16) return;
+      pointer.dragging = true;
+      viewport.setPointerCapture(event.pointerId);
+      viewport.focus({ preventScroll: true });
+    }
     if (other) {
       const ratio = Math.max(1, pointer.point.distanceTo(other.point)) / Math.max(1, next.distanceTo(other.point));
       zoom(Math.log(ratio));
@@ -787,9 +797,12 @@ function startGalaxy() {
     pointer.point.copy(next);
     clearView();
   });
-  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
-    renderer.domElement.addEventListener(type, event => pointers.delete(event.pointerId));
+  for (const type of ["pointerup", "pointercancel"]) {
+    window.addEventListener(type, event => pointers.delete(event.pointerId));
   }
+  viewport.addEventListener("lostpointercapture", event => {
+    if (event.target === viewport) pointers.delete(event.pointerId);
+  });
   viewport.addEventListener("wheel", event => {
     event.preventDefault();
     const unit = event.deltaMode === 1 ? 15 : event.deltaMode === 2 ? height : 1;
