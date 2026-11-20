@@ -368,6 +368,7 @@ function startGalaxy() {
   let width = 1;
   let height = 1;
   let displayPixelRatio = 0;
+  let deviceSize;
   let solarVisible = false;
   let needsRender = true;
   let showMap = true;
@@ -787,25 +788,29 @@ function startGalaxy() {
 
   function resize() {
     needsRender = true;
+    const canvas = renderer.domElement;
+    const bounds = canvas.getBoundingClientRect();
     const oldAspect = camera.aspect;
-    width = Math.max(1, viewport.clientWidth);
-    height = Math.max(1, viewport.clientHeight);
+    width = Math.max(1, bounds.width);
+    height = Math.max(1, bounds.height);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
     displayPixelRatio = window.devicePixelRatio || 1;
-    const screenPixels = width * height * displayPixelRatio ** 2;
-    // Supersample where it fits. Above the supersampling budget, preserve native display pixels.
-    const pixelBudget = Math.max(screenPixels, 5120 * 2880);
-    const pixelRatio = Math.min(displayPixelRatio * 1.5, Math.sqrt(pixelBudget / (width * height)),
-      widthLimit / width, heightLimit / height);
-    if (renderer.domElement.width !== Math.floor(width * pixelRatio) ||
-        renderer.domElement.height !== Math.floor(height * pixelRatio)) {
-      renderer.setDrawingBufferSize(width, height, pixelRatio);
+    const snap = coordinate => Math.round(coordinate * displayPixelRatio);
+    const nativeWidth = Math.max(1, deviceSize?.inlineSize ?? (snap(bounds.right) - snap(bounds.left)));
+    const nativeHeight = Math.max(1, deviceSize?.blockSize ?? (snap(bounds.bottom) - snap(bounds.top)));
+    const bufferScale = Math.min(1, widthLimit / nativeWidth, heightLimit / nativeHeight);
+    const bufferWidth = Math.max(1, Math.floor(nativeWidth * bufferScale));
+    const bufferHeight = Math.max(1, Math.floor(nativeHeight * bufferScale));
+    if (canvas.width !== bufferWidth || canvas.height !== bufferHeight) {
+      // CSS owns the display size. These dimensions are already in physical pixels.
+      renderer.setDrawingBufferSize(bufferWidth, bufferHeight, 1);
     }
     const scale = gl.drawingBufferHeight / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+    const pixelsPerCssPixel = gl.drawingBufferHeight / height;
     for (const { material, limit } of pointMaterials) {
       material.uniforms.screenScale.value = scale;
-      material.uniforms.maxSize.value = Math.min(limit * pixelRatio, pointSizeLimit);
+      material.uniforms.maxSize.value = Math.min(limit * pixelsPerCssPixel, pointSizeLimit);
     }
     renderSize.value = `${gl.drawingBufferWidth} × ${gl.drawingBufferHeight}`;
     if (activeView && oldAspect !== camera.aspect) {
@@ -814,7 +819,12 @@ function startGalaxy() {
       else desired.distance = framingDistance;
     }
   }
-  new ResizeObserver(resize).observe(viewport);
+  const canvasSize = new ResizeObserver(([entry]) => {
+    deviceSize = entry.devicePixelContentBoxSize?.[0];
+    resize();
+  });
+  const observesPhysicalSize = "devicePixelContentBoxSize" in ResizeObserverEntry.prototype;
+  canvasSize.observe(renderer.domElement, { box: observesPhysicalSize ? "device-pixel-content-box" : "content-box" });
   updateMap();
   resize();
   distance = desired.distance;

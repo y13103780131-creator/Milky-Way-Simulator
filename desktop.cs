@@ -6,8 +6,8 @@ using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
-[assembly: AssemblyVersion("1.3.0.0")]
-[assembly: AssemblyFileVersion("1.3.0.0")]
+[assembly: AssemblyVersion("1.3.1.0")]
+[assembly: AssemblyFileVersion("1.3.1.0")]
 [assembly: AssemblyTitle("银河系漫游模拟器")]
 [assembly: AssemblyProduct("银河系漫游模拟器")]
 [assembly: AssemblyDescription("银河航图 Windows 桌面版")]
