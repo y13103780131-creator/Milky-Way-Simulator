@@ -252,28 +252,21 @@ function startGalaxy() {
   foregroundStars.renderOrder = -10;
 
   const solarPoint = new THREE.Vector3(45, 1.2, -24);
+  const sun = { name: "太阳", type: "恒星 · 太阳系入口", position: solarPoint, color: 0xffc584, solar: true };
   const regions = [
-    { name: "英仙臂", english: "PERSEUS ARM", position: new THREE.Vector3(-64, 1, -37), distance: 42, stars: [
-      { name: "英仙臂恒星 A", offset: [-5, 0, 1], color: 0xbddbff },
-      { name: "英仙臂恒星 B", offset: [6, 2, -5], color: 0xffc284 },
-    ] },
-    { name: "银河核", english: "GALACTIC CENTER", position: new THREE.Vector3(0, 2, 1), distance: 48, callout: true, stars: [
-      { name: "银心恒星 A", offset: [-7, 1, 0], color: 0xffcc90 },
-      { name: "银心恒星 B", offset: [8, 3, -3], color: 0xffe4b3 },
-    ] },
-    { name: "猎户支臂", english: "ORION SPUR", position: solarPoint, distance: 38, solar: true, stars: [
-      { name: "太阳", offset: [0, 0, 0], color: 0xffc584, solar: true },
-      { name: "猎户支臂恒星 A", offset: [-9, 1, -5], color: 0xb5d9ff },
-      { name: "猎户支臂恒星 B", offset: [8, 3, 5], color: 0xf3ad81 },
-    ] },
-    { name: "盾牌—半人马臂", english: "SCUTUM–CENTAURUS ARM", position: new THREE.Vector3(-10, 0, 67), distance: 42, stars: [
-      { name: "盾牌臂恒星 A", offset: [-5, 1, -3], color: 0xc9dbff },
-      { name: "盾牌臂恒星 B", offset: [7, 1.4, 4], color: 0xffb87f },
-    ] },
+    { name: "英仙臂", english: "PERSEUS ARM", position: new THREE.Vector3(-64, 1, -37), distance: 42,
+      summary: "英仙臂是银河系的主要旋臂之一。射电天文学家通过恒星形成区的微波激射视差测绘它的位置。画面中的旋臂边界和发光云团经过艺术化处理。", targets: [] },
+    { name: "银河核", english: "GALACTIC CENTER", position: new THREE.Vector3(0, 2, 1), distance: 48, callout: true,
+      summary: "银河核位于核球中央。前方暗尘吸收可见光，红外观测能穿透部分尘埃，揭示中心附近密集的恒星。银河系的中心黑洞是人马座 A*。", targets: [galaxyTargets[0]] },
+    { name: "猎户支臂", english: "ORION SPUR", position: solarPoint, distance: 38, solar: true,
+      summary: "太阳位于猎户支臂，也称本地臂。它位于人马臂和英仙臂之间。可以从这里进入太阳系，也可以探访附近的恒星、星团和恒星形成区。",
+      targets: [sun, ...galaxyTargets.filter(target => ["proxima", "betelgeuse", "orion", "pleiades", "aldebaran"].includes(target.id))] },
+    { name: "盾牌—半人马臂", english: "SCUTUM–CENTAURUS ARM", position: new THREE.Vector3(-10, 0, 67), distance: 42,
+      summary: "盾牌—半人马臂是银河系主要旋臂之一，与银河中央棒附近的结构相连。从太阳所在位置朝这一区域望去，会穿过富含尘埃的银河盘。", targets: [] },
   ];
   const solarRegion = regions.find(region => region.solar);
-  const sun = solarRegion.stars.find(star => star.solar);
-  const system = createSystemScene(scene);
+  for (const object of galaxyTargets) object.position = galacticPosition(solarPoint, object.coordinates);
+  const closeup = createTargetView(scene);
   const clusterScene = new THREE.Group();
   scene.add(clusterScene);
   const mapOverlay = new THREE.Group();
@@ -333,18 +326,6 @@ function startGalaxy() {
     region.detail.visible = false;
     region.detail.position.copy(region.position);
     clusterScene.add(region.detail);
-    for (const [index, star] of region.stars.entries()) {
-      star.region = region;
-      star.phase = index + regions.indexOf(region) * .67;
-      star.position = region.position.clone().add(new THREE.Vector3(...star.offset));
-      star.marker = marker(star.name, "map-marker star-marker", () => flyToStar(star));
-      star.marker.classList.toggle("solar-target", !!star.solar);
-      const tint = new THREE.Color(star.color).convertLinearToSRGB().toArray();
-      cloudLayer(region.detail, 3, () => ({
-        x: star.offset[0], y: star.offset[1], z: star.offset[2],
-        color: tint, size: mix(.31, .75, random()), opacity: mix(.51, .73, random()),
-      }), starFragment, 24);
-    }
     cloudLayer(region.detail, region.solar ? 2550 : 1900, () => {
       const x = bell() * 7.0;
       const z = bell() * 5.3 + x * .32;
@@ -360,9 +341,12 @@ function startGalaxy() {
         size: mix(1.7, 5.2, random()), opacity: mix(.009, .056, random()) };
     }, cloudFragment, 100);
   }
-  for (const world of system.worlds) {
-    world.marker = marker(world.name, "planet-marker", () => focusOnWorld(world));
+  for (const object of [sun, ...galaxyTargets]) {
+    object.marker = marker(object.name, "map-marker object-marker", () => flyToTarget(object));
+    object.marker.style.setProperty("--object-color", "#" + object.color.toString(16).padStart(6, "0"));
+    object.marker.title = object.type;
   }
+  const localLabels = [sun, ...galaxyTargets];
 
   const solarLabel = marker("太阳", "solar-marker", () => flyToRegion(solarRegion));
   solarLabel.title = "示意位置，点击聚焦";
@@ -394,47 +378,97 @@ function startGalaxy() {
   let activeView = "tilt";
   let activeRegion = null;
   let activeStar = null;
-  let focusedWorld = null;
+  let showAllObjects = false;
+  let dossierTarget;
   let flight = null;
   let solarRequest = null;
   let hudVisible = true;
   let catalogTargets = null;
   const catalogSpace = window.matchMedia("(min-width: 941px) and (min-height: 480px)");
-  const emptyTargets = [];
+  const regionTab = document.querySelector("#region-tab");
+  const objectsTab = document.querySelector("#objects-tab");
+  const dossier = document.querySelector("#target-dossier");
+  const targetPhoto = document.querySelector("#target-photo");
+  const targetCredit = document.querySelector("#target-credit");
+  const observationDialog = document.querySelector("#observation-dialog");
+  const profile = targetInfoLabel.parentElement;
+  document.querySelector("#enlarge-observation").addEventListener("click", () => {
+    const photo = document.querySelector("#observation-photo");
+    photo.src = targetPhoto.src;
+    photo.alt = targetPhoto.alt;
+    document.querySelector("#observation-credit").textContent = targetCredit.textContent;
+    observationDialog.showModal();
+  });
+  regionTab.addEventListener("click", () => {
+    showAllObjects = false;
+    updateCatalog();
+  });
+  objectsTab.addEventListener("click", () => {
+    showAllObjects = true;
+    updateCatalog();
+  });
+
 
   function setCatalogOpen(open) {
     catalog.hidden = !open;
     catalogToggle.setAttribute("aria-expanded", String(open));
   }
 
+  function updateDossier(object) {
+    if (dossierTarget === object) return;
+    dossierTarget = object;
+    dossier.hidden = !object?.photo;
+    profile.closest(".details").classList.toggle("has-dossier", !dossier.hidden);
+    if (!object?.photo) return;
+    profile.open = catalogSpace.matches;
+    profile.closest(".details").scrollTop = 0;
+    const [lightYears, longitude, latitude] = object.coordinates;
+    const facts = [
+      ["类别", object.type],
+      ["天区", object.constellation],
+      ["距太阳", "约 " + lightYears.toLocaleString("zh-CN") + " 光年"],
+      ["银经／银纬", longitude + "° / " + latitude + "°"],
+      ["观测要点", object.fact],
+    ];
+    document.querySelector("#target-facts").replaceChildren(...facts.flatMap(([key, value]) => {
+      const term = document.createElement("dt");
+      const description = document.createElement("dd");
+      term.textContent = key;
+      description.textContent = value;
+      return [term, description];
+    }));
+    targetPhoto.src = "observations/" + object.photo;
+    targetPhoto.alt = object.caption;
+    targetCredit.textContent = object.caption + " · " + object.credit;
+    document.querySelector("#target-observe").textContent = object.observe;
+  }
+
   function updateCatalog() {
-    const targets = activeStar ? (activeStar.solar ? emptyTargets : system.worlds)
-      : activeRegion ? activeRegion.stars : regions;
+    const targets = showAllObjects ? galaxyTargets : activeRegion?.targets ?? regions;
     const centerView = !activeRegion && activeView === "core";
-    const name = focusedWorld?.name ?? (activeStar?.solar ? "太阳系" : activeStar?.name) ?? activeRegion?.name ?? (centerView ? "银河核" : "银河系");
-    const english = focusedWorld ? "ILLUSTRATIVE PLANET"
-      : activeStar ? (activeStar.solar ? "SOLAR SYSTEM" : "ILLUSTRATIVE STAR SYSTEM")
-      : activeRegion?.english ?? (centerView ? "GALACTIC CENTER" : "MILKY WAY");
-    const summary = focusedWorld ? activeStar.name + "的示意行星"
-      : activeStar?.solar ? "可进入内嵌太阳系模拟器，继续探索行星与卫星。"
-      : activeStar ? `${targets.length} 颗示意行星可供观察。`
-      : activeRegion?.solar ? "太阳位于猎户支臂，可在恒星目录中选中太阳，飞往太阳系。"
-      : activeRegion ? `${targets.length} 个恒星目标可供探索。`
-      : centerView ? "近景可观察银河核球、中央棒和银心前方的暗尘带。"
-      : "银河系是棒旋星系。可从探索目录抵近银心和旋臂，或在底栏切换俯视、盘面与银心近景。";
-    targetTitle.textContent = name;
-    targetEnglish.textContent = english;
-    targetInfoLabel.textContent = activeStar ? "天体资料" : "区域资料";
-    targetSummary.textContent = summary;
-    catalogTitle.textContent = activeStar ? (activeStar.solar ? "太阳系" : "行星目录")
-      : activeRegion ? "恒星目录" : "银河区域";
+    targetTitle.textContent = activeStar?.name ?? activeRegion?.name ?? (centerView ? "银河核" : "银河系");
+    targetEnglish.textContent = activeStar?.english ?? activeRegion?.english ?? (centerView ? "GALACTIC CENTER" : "MILKY WAY");
+    targetInfoLabel.textContent = activeStar ? "天体图文资料" : "区域资料";
+    targetSummary.textContent = activeStar?.story ?? (activeStar?.solar ? "太阳系可通过底栏按钮继续探索行星、卫星和轨道。"
+      : activeRegion?.summary ?? (centerView ? regions[1].summary : "银河系是棒旋星系。可从探索目录了解旋臂，或通过「知名天体」飞往真实天体。"));
+    updateDossier(activeStar);
+    regionTab.setAttribute("aria-pressed", String(!showAllObjects));
+    objectsTab.setAttribute("aria-pressed", String(showAllObjects));
+    catalogTitle.textContent = showAllObjects ? "天体目录" : activeRegion?.name ?? "银河区域";
 
     if (catalogTargets !== targets) {
       catalogTargets = targets;
       catalogItems.replaceChildren(...targets.map(target => {
         const button = document.createElement("button");
         button.type = "button";
-        button.textContent = target.name;
+        const title = document.createElement("span");
+        title.textContent = target.name;
+        if (target.type) {
+          const type = document.createElement("small");
+          type.textContent = target.type;
+          title.appendChild(type);
+        }
+        button.appendChild(title);
         button.addEventListener("click", () => {
           if (!catalogSpace.matches) setCatalogOpen(false);
           target.marker.click();
@@ -443,29 +477,28 @@ function startGalaxy() {
       }));
       if (!targets.length) {
         const note = document.createElement("p");
-        note.textContent = "通过底部按钮打开太阳系模拟器。";
+        note.textContent = "切换到「知名天体」可浏览全部观测目标。";
         catalogItems.appendChild(note);
       }
     }
     targets.forEach((target, index) => {
-      catalogItems.children[index].setAttribute("aria-current", String(target === focusedWorld));
+      catalogItems.children[index].setAttribute("aria-current", String(target === activeStar));
     });
   }
 
   function updateMap() {
     const displayMap = hudVisible && showMap;
-    mapOverlay.visible = displayMap && !activeRegion;
+    mapOverlay.visible = displayMap && !activeRegion && !activeStar;
     localOverlay.visible = displayMap && !!activeRegion && !activeStar && !flight;
     routes.visible = displayMap && !!flight?.route;
-    viewport.dataset.level = activeStar ? "system" : activeRegion ? "cluster" : "galaxy";
+    viewport.dataset.level = activeStar ? "object" : activeRegion ? "cluster" : "galaxy";
     viewport.setAttribute("aria-busy", String(!!flight));
-    const trail = activeRegion ? [activeRegion.name, activeStar?.solar ? "太阳系" : activeStar?.name, focusedWorld?.name].filter(Boolean)
-      : [activeView === "core" ? "银心近景" : "银河全域"];
-    if (activeStar && !activeStar.solar) trail[trail.length - 1] += "（示意）";
-    const label = (flight?.route ? "航渡中 · " : "") + trail.join(" / ");
+    const trail = [activeRegion?.name, activeStar?.solar ? "太阳系" : activeStar?.name].filter(Boolean);
+    const label = (flight?.route ? "航渡中 · " : "") +
+      (trail.length ? trail.join(" / ") : activeView === "core" ? "银心近景" : "银河全域");
     if (mapCaption.textContent !== label) mapCaption.textContent = label;
-    mapBack.hidden = !activeRegion;
-    mapBack.textContent = focusedWorld ? "返回恒星系统" : activeStar ? "返回星群" : "返回全域";
+    mapBack.hidden = !activeRegion && !activeStar;
+    mapBack.textContent = activeStar && activeRegion ? "返回区域" : "返回全域";
     openSolar.hidden = !activeStar?.solar || !!flight;
     solarShortcut.hidden = !openSolar.hidden;
     if (!activeStar?.solar) statusMessage.hidden = true;
@@ -477,7 +510,7 @@ function startGalaxy() {
     const sameRegion = activeRegion === region;
     activeRegion = region;
     activeStar = null;
-    focusedWorld = null;
+    showAllObjects = false;
     localOverlay.position.copy(region.position);
     setSolarVisible(false);
     startFlight({
@@ -487,28 +520,23 @@ function startGalaxy() {
     }, returning ? null : "cluster");
     clearView();
     updateMap();
+    if (catalogSpace.matches) profile.open = true;
   }
 
-  function flyToStar(star, openExplorer = true) {
-    activeRegion = star.region;
-    activeStar = star;
-    focusedWorld = null;
+  function flyToTarget(object) {
+    if (object.solar) activeRegion = solarRegion;
+    else if (!activeRegion?.targets.includes(object)) activeRegion = null;
+    activeStar = object;
+    showAllObjects = !object.solar;
     setSolarVisible(false);
-    system.setTarget(star);
+    object.presentationAngle = heading + .34;
+    closeup.setTarget(object);
     startFlight({
-      heading: heading + .34, elevation: .59, distance: 10.8 * Math.max(1, 1.10 / camera.aspect),
-      roll: -.09, target: star.position,
-    }, "system", star.solar && openExplorer ? showSolarExplorer : null);
+      heading: heading + .34, elevation: object.model === "black-hole" ? .29 : .24,
+      distance: (object.solar ? 10.8 : 8.6) * Math.max(1, 1.06 / camera.aspect),
+      roll: -.055, target: object.position,
+    }, "system", object.solar ? showSolarExplorer : null);
     clearView();
-    updateMap();
-  }
-
-  function focusOnWorld(world) {
-    focusedWorld = world;
-    startFlight({
-      heading: heading + .5, elevation: .26, distance: 1.25,
-      roll: -.03, target: world.position,
-    }, null);
     updateMap();
   }
 
@@ -546,7 +574,6 @@ function startGalaxy() {
     activeView = "tilt";
     activeRegion = null;
     activeStar = null;
-    focusedWorld = null;
     setSolarVisible(false);
     startFlight({
       ...view, heading: heading + Math.atan2(Math.sin(view.heading - heading), Math.cos(view.heading - heading)),
@@ -562,7 +589,6 @@ function startGalaxy() {
     activeView = name;
     activeRegion = null;
     activeStar = null;
-    focusedWorld = null;
     const view = views[name];
     desired = { ...view, heading: heading + Math.atan2(Math.sin(view.heading - heading), Math.cos(view.heading - heading)) };
     desired.distance *= Math.max(1, 1.26 / camera.aspect);
@@ -597,7 +623,7 @@ function startGalaxy() {
     clearView();
   }
   function transitionToSolarSystem() {
-    flyToStar(sun);
+    flyToTarget(sun);
   }
   async function showSolarExplorer() {
     if (location.protocol === "file:") {
@@ -625,9 +651,8 @@ function startGalaxy() {
     }
   }
   function goBack() {
-    if (focusedWorld) flyToStar(activeStar, false);
-    else if (activeStar) flyToRegion(activeRegion, true);
-    else if (activeRegion) broadView();
+    if (activeStar && activeRegion) flyToRegion(activeRegion, true);
+    else if (activeStar || activeRegion) broadView();
   }
   window.galaxyScene = {
     enterGalaxyView: () => selectView("tilt"),
@@ -735,7 +760,7 @@ function startGalaxy() {
   }
   function zoom(amount) {
     cancelFlight();
-    const minimum = activeStar ? .85 : activeRegion ? 13 : 12;
+    const minimum = activeStar ? (activeStar.solar ? 2.1 : 4.5) : activeRegion ? 13 : 12;
     const maximum = activeStar ? Math.max(28, 17 / camera.aspect)
       : activeRegion ? Math.max(115, 52 / camera.aspect) : Math.max(680, 430 / camera.aspect);
     desired.distance = THREE.MathUtils.clamp(desired.distance * Math.exp(amount), minimum, maximum);
@@ -795,7 +820,7 @@ function startGalaxy() {
     clearView();
   });
   window.addEventListener("keydown", event => {
-    if (solarDialog.open || helpDialog.open || event.defaultPrevented) return;
+    if (solarDialog.open || helpDialog.open || observationDialog.open || event.defaultPrevented) return;
     if (event.key === "Escape" && window.galaxyAudio?.closePanel(document, true)) {
       event.preventDefault();
       return;
@@ -811,7 +836,7 @@ function startGalaxy() {
       setHudVisible(!hudVisible);
       return;
     }
-    if (event.key !== "Escape" || !activeRegion) return;
+    if (event.key !== "Escape" || (!activeRegion && !activeStar)) return;
     goBack();
     if (mapBack.hidden) mapToggle.focus();
     else mapBack.focus({ preventScroll: true });
@@ -875,6 +900,7 @@ function startGalaxy() {
     const top = Math.round((1 - projected.y) * height * displayPixelRatio / 2) / displayPixelRatio;
     marker.style.left = `${left}px`;
     marker.style.top = `${top}px`;
+    return marker.hidden ? null : { left, top };
   }
   let firstFrame = true;
   renderer.setAnimationLoop(now => {
@@ -888,7 +914,9 @@ function startGalaxy() {
       || Math.abs(distance - desired.distance) > .005
       || target.distanceToSquared(targetGoal) > .000025;
     const volumeMoving = !reducedMotion.matches && (moving || !!flight);
-    if (solarDialog.open || (!moving && !needsRender && !flight && volumeMoving === volumeWasMoving)) return;
+    const animateObject = ["star", "giant", "black-hole", "pulsar"].includes(activeStar?.model) &&
+      !reducedMotion.matches && !observationDialog.open;
+    if (solarDialog.open || (!moving && !needsRender && !flight && !animateObject && volumeMoving === volumeWasMoving)) return;
     volumeWasMoving = volumeMoving;
     needsRender = false;
     if (flight) {
@@ -922,32 +950,45 @@ function startGalaxy() {
     camera.updateMatrixWorld();
     sky.position.copy(camera.position);
     const apparentDistance = distance / Math.max(1, 1.10 / camera.aspect);
-    const leavingSystem = !!flight && system.group.visible;
+    const leavingSystem = !!flight && closeup.group.visible;
     const nearSystem = activeStar || leavingSystem ? 1 - THREE.MathUtils.smoothstep(apparentDistance, 13, 40) : 0;
     const galaxyOpacity = 1 - nearSystem * .87;
     for (const layer of galaxy.children) layer.material.uniforms.layerOpacity.value = galaxyOpacity;
     volume.mesh.visible = nearSystem < .97;
     volume.update(galaxyOpacity ** 1.7, volumeMoving, gl.drawingBufferWidth * gl.drawingBufferHeight);
-    system.group.visible = nearSystem > .60;
-    if (system.group.visible) system.faceCamera(camera);
+    closeup.group.visible = nearSystem > .60;
+    if (closeup.group.visible) closeup.update(camera, reducedMotion.matches ? 0 : now / 1000, gl.drawingBufferHeight);
     const displayMap = hudVisible && showMap;
-    const showStars = displayMap && !!activeRegion && !activeStar && !flight;
+    const showLabels = displayMap && !activeStar && !flight;
+    const occupied = [];
     for (const region of regions) {
-      projectMarker(region.marker, region.position, displayMap && !activeRegion && !flight && !(region.solar && solarVisible), .75);
+      const location = projectMarker(region.marker, region.position, showLabels && !activeRegion && !(region.solar && solarVisible), .75);
+      if (location) occupied.push(location);
       region.detail.visible = region === activeRegion && nearSystem < .99
         && camera.position.distanceTo(region.position) < 100;
       if (region.detail.visible) {
         const opacity = (1 - nearSystem) * (1 - THREE.MathUtils.smoothstep(apparentDistance, 55, 90));
         for (const layer of region.detail.children) layer.material.uniforms.layerOpacity.value = opacity;
       }
-      for (const star of region.stars) {
-        projectMarker(star.marker, star.position, showStars && region === activeRegion, .78);
+    }
+    const solarLocation = projectMarker(solarLabel, solarPoint, showLabels && solarVisible && !activeRegion);
+    if (solarLocation) occupied.push(solarLocation);
+    for (const object of localLabels) {
+      const show = showLabels && (activeRegion ? activeRegion.targets.includes(object) : !object.solar);
+      const point = projectMarker(object.marker, object.position, show, .78);
+      if (!point) continue;
+      let offset = 0;
+      while (occupied.some(other => Math.abs(point.left - other.left) < 164 &&
+          Math.abs(point.top + offset - other.top) < 38)) {
+        offset += 39;
       }
+      if (point.top + offset > height - 35) {
+        object.marker.hidden = true;
+        continue;
+      }
+      object.marker.style.setProperty("--label-offset", offset + "px");
+      occupied.push({ left: point.left, top: point.top + offset });
     }
-    for (const world of system.worlds) {
-      projectMarker(world.marker, world.position, displayMap && !!activeStar && !activeStar.solar && !focusedWorld && !flight, .88);
-    }
-    projectMarker(solarLabel, solarPoint, hudVisible && solarVisible && !activeRegion && !flight);
     renderer.render(scene, camera);
     if (firstFrame) {
       firstFrame = false;

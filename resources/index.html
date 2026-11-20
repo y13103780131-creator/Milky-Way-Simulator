@@ -9,7 +9,8 @@
   <link rel="stylesheet" href="styles.css">
   <script defer src="vendor/three.min.js"></script>
   <script defer src="galaxy-volume.js"></script>
-  <script defer src="stellar-system.js"></script>
+  <script defer src="galaxy-targets.js"></script>
+  <script defer src="target-view.js"></script>
   <script defer src="galaxy-audio.js"></script>
   <script defer src="galaxy.js"></script>
 </head>
@@ -39,7 +40,11 @@
   <div class="catalog-dock">
     <button id="catalog-toggle" class="panel-toggle" type="button" aria-controls="catalog" aria-expanded="false">探索目录</button>
     <aside id="catalog" class="panel" aria-labelledby="catalog-title" hidden>
-      <div class="catalog-tabs"><h2 id="catalog-title">银河区域</h2></div>
+      <div class="catalog-tabs">
+        <button id="region-tab" type="button" aria-pressed="true">银河区域</button>
+        <button id="objects-tab" type="button" aria-pressed="false">知名天体</button>
+      </div>
+      <h2 id="catalog-title">银河区域</h2>
       <nav id="catalog-items" aria-label="探索目标"></nav>
     </aside>
   </div>
@@ -49,6 +54,16 @@
     <details class="profile-info">
       <summary id="target-info-label">区域资料</summary>
       <p id="target-summary">沿航图可抵近银心和银河旋臂。</p>
+      <div id="target-dossier" hidden>
+        <dl id="target-facts"></dl>
+        <figure>
+          <button id="enlarge-observation" type="button" aria-label="查看大图"><img id="target-photo" alt=""></button>
+          <figcaption id="target-credit"></figcaption>
+        </figure>
+        <h3>特写中可以看到什么</h3>
+        <p id="target-observe"></p>
+        <p class="model-note">特写为按观测特征制作的艺术化模型，尺寸和亮度经过调整。</p>
+      </div>
     </details>
   </aside>
   <footer class="bottom" id="toolbar">
@@ -126,6 +141,10 @@
     </div>
     <p id="solar-load-error" hidden>太阳系资源无法加载。请检查银河航图目录中是否包含完整的 solar 文件夹。</p>
     <iframe title="太阳系漫游模拟器" allow="autoplay; fullscreen"></iframe>
+  </dialog>
+  <dialog id="observation-dialog" aria-label="天体观测大图">
+    <form method="dialog"><button>关闭大图</button></form>
+    <figure><img id="observation-photo" alt=""><figcaption id="observation-credit"></figcaption></figure>
   </dialog>
 </body>
 </html>

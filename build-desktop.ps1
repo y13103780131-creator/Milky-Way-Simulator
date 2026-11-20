@@ -11,6 +11,7 @@ $runtimeFiles = @(
     "$programName.config", 'Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.WinForms.dll'
     'WebView2Loader.dll', 'resources\index.html', 'resources\solar\index.html'
     'resources\app.ico', 'resources\galaxy-audio.js', 'resources\solar\assets\user-galaxy-bgm.mp4'
+    'resources\galaxy-targets.js', 'resources\target-view.js'
 )
 foreach ($file in $runtimeFiles) {
     if (-not (Test-Path -LiteralPath (Join-Path $project $file) -PathType Leaf)) {
