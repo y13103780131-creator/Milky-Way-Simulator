@@ -3,7 +3,7 @@
 
 const GALAXY_RADIUS = 140;
 const GALAXY_HEIGHT = 28;
-const DENSITY_SIZE = 1152;
+const DENSITY_SIZE = 1536;
 const GALAXY_BAR = -.22;
 
 // Each arm has its own pitch, onset, reach, width and population.
@@ -70,9 +70,10 @@ function buildGalaxyDensity() {
       const large = galaxyNoise(x * .097 + 36, z * .097 - 12);
       const medium = galaxyNoise(x * .25 + large * 1.8, z * .25 + 15);
       const small = galaxyNoise(x * .68 + medium * 1.3 - 18, z * .68 + large * 2);
-      const grain = galaxyNoise(x * 1.37 - 24, z * 1.37 + 13);
-      const clouds = .46 * large + .30 * medium + .16 * small + .08 * grain;
-      const texture = .27 + 1.28 * galaxySmooth(.19, .81, clouds);
+      const grain = galaxyNoise(x * 1.47 - 24, z * 1.47 + 13);
+      const filaments = galaxyNoise(x * 2.66 + small * 2.1, z * 2.66 + grain * 1.7);
+      const clouds = .38 * large + .29 * medium + .19 * small + .10 * grain + .04 * filaments;
+      const texture = .18 + 1.50 * galaxySmooth(.21, .79, clouds);
       const shear = (large - .5) * 3.8 + (medium - .5) * 1.35 + (small - .5) * .70;
       let young = 0;
       let dust = 0;
@@ -89,19 +90,23 @@ function buildGalaxyDensity() {
         const lane = cross + breadth * .30 + (small - .5) * 1.55;
         const branch = lane + 2.3 + 1.5 * Math.sin(19 * t + arm.phase) - (medium - .5) * 2.2;
         const segmentation = galaxyNoise(radius * .102 + 16 * arm.phase, 30 * arm.phase);
-        const ridge = galaxyBump((cross - 1.1) / (breadth * (.45 + .27 * medium)));
+        const ridge = galaxyBump((cross - 1.1) / (breadth * (.37 + .24 * medium)));
         const body = galaxyBump(cross / breadth);
         const luminousPatches = .54 + .46 * galaxySmooth(.15, .82, segmentation * .64 + medium * .36);
         const spurs = galaxyBump((cross + breadth * .71 - 4.2 * Math.sin(18 * t + arm.phase)) / (breadth * .62));
-        young += fade * texture * (.40 * body + .79 * ridge * luminousPatches
-          + .32 * galaxyBump(braided / (breadth * .44)) + .19 * spurs * medium);
-        wisps += fade * (.20 * galaxyBump(cross / (breadth * 1.84)) + .22 * spurs) * (.62 + .52 * medium);
+        const litKnots = galaxySmooth(.42, .78, .53 * small + .28 * grain + .19 * filaments);
+        young += fade * texture * (.31 * body + .89 * ridge * luminousPatches
+          + .27 * galaxyBump(braided / (breadth * .40)) + .22 * ridge * litKnots + .15 * spurs * medium);
+        wisps += fade * (.17 * galaxyBump(cross / (breadth * 1.78)) + .16 * spurs) * (.62 + .52 * medium);
         const channel = galaxyBump(lane / (.65 + breadth * .12 + .80 * small));
         const broken = galaxyBump(branch / (.53 + .52 * medium)) * galaxySmooth(.27, .63, clouds);
         const shards = body * galaxySmooth(.53, .82, 1 - .62 * small - .38 * grain);
         const ruptures = galaxyBump((cross - breadth * .30 + shear * .6) / (breadth * .82))
           * galaxySmooth(.50, .84, .76 * small + .24 * grain);
-        dust += fade * (1.03 * channel + .66 * broken + .45 * shards + .34 * ruptures) * (.68 + .46 * medium);
+        const thread = galaxyBump((lane - .95 - .7 * grain) / (.30 + .30 * small));
+        const darkKnots = galaxySmooth(.31, .74, .45 * small + .31 * grain + .24 * filaments);
+        dust += fade * (1.03 * channel + .72 * broken + .47 * shards + .36 * ruptures
+          + .65 * thread * darkKnots + .27 * body * darkKnots) * (.66 + .51 * medium);
       }
 
       const long = x * barCos + z * barSin;
@@ -114,7 +119,7 @@ function buildGalaxyDensity() {
         * (.73 + .47 * medium);
       dust += galaxyBump((radius - 17) / 11) * .22 * galaxySmooth(.38, .65, 1 - clouds);
 
-      const oldDisk = Math.exp(-radius / 55) * (.39 + clouds * .47) + wisps + young * .11;
+      const oldDisk = Math.exp(-radius / 55) * (.35 + clouds * .41) + wisps + young * .08;
       const index = (row * size + column) * 4;
       data[index] = Math.round(255 * galaxyClamp(young * outerFade));
       data[index + 1] = Math.round(255 * galaxyClamp(oldDisk * outerFade));
@@ -166,7 +171,9 @@ function createGalaxyVolume() {
     uniforms: {
       densityMap: { value: texture },
       opacityScale: { value: 1 },
-      sampleSpacing: { value: .85 },
+      sampleSpacing: { value: .68 },
+      pictureExposure: { value: 1 },
+      dustContrast: { value: 1 },
     },
     vertexShader: /* glsl */ `
       varying vec3 volumePoint;
@@ -179,6 +186,8 @@ function createGalaxyVolume() {
       uniform sampler2D densityMap;
       uniform float opacityScale;
       uniform float sampleSpacing;
+      uniform float pictureExposure;
+      uniform float dustContrast;
       varying vec3 volumePoint;
 
       float gaussian(float value) { return exp(-value * value); }
@@ -206,15 +215,16 @@ function createGalaxyVolume() {
         float lengthThroughDisk = exit - entry;
         if (lengthThroughDisk <= 0.) discard;
 
-        float dt = max(lengthThroughDisk / 192., sampleSpacing);
-        float offset = .13 + .74 * pixelNoise(floor(gl_FragCoord.xy));
+        float dt = max(lengthThroughDisk / 224., sampleSpacing);
+        float jitter = mix(.40, .74, smoothstep(1.2, 3., sampleSpacing));
+        float offset = .5 + jitter * (pixelNoise(floor(gl_FragCoord.xy)) - .5);
         vec3 p = eye + ray * (entry + dt * offset);
         vec3 advance = ray * dt;
         float remaining = lengthThroughDisk;
         vec3 light = vec3(0.);
         float transmission = 1.;
 
-        for (int i = 0; i < 192; i++) {
+        for (int i = 0; i < 224; i++) {
           if (remaining <= 0. || transmission < .024) break;
           float segment = min(dt, remaining);
           vec3 samplePoint = p - ray * (dt - segment) * offset;
@@ -225,31 +235,31 @@ function createGalaxyVolume() {
           vec2 shear = h * vec2(.16, -.12)
             + .41 * sin(vec2(samplePoint.z * .28 + h * .41, samplePoint.x * .22 - h * .34));
           vec4 field = texture2D(densityMap, (samplePoint.xz + shear) / 280. + .5);
-          float flare = 2.5 + .016 * radius;
-          float disk = .86 * gaussian(h / flare) + .14 * gaussian(h / (flare * 2.25));
-          float stars = field.r * disk;
+          float flare = 1.93 + .013 * radius;
+          float disk = .91 * gaussian(h / flare) + .09 * gaussian(h / (flare * 1.95));
+          float stars = field.r * (.73 + .58 * field.r) * disk;
           float oldDisk = field.g * gaussian(h / (4.1 + radius * .019));
-          float extinction = field.b * (.75 * gaussian((h + .3) / 1.38)
-            + .21 * gaussian(h / 2.9)) * .86;
+          float extinction = field.b * (.83 * gaussian((h + .18) / 1.14)
+            + .17 * gaussian(h / 2.45)) * (1.04 * dustContrast);
           float hii = field.a * gaussian(h / 1.68);
 
           float bulge = 0.;
           if (radius < 66.) {
             float longBar = .9759 * samplePoint.x - .2182 * samplePoint.z;
             float shortBar = .2182 * samplePoint.x + .9759 * samplePoint.z;
-            float body = length(vec3(longBar / 23., shortBar / 6.8, h / 7.1));
-            float halo = length(vec3(longBar / 26., shortBar / 19., h / 12.));
-            float cusp = length(vec3(longBar / 6.5, shortBar / 4.8, h / 4.5));
-            bulge = (.30 * exp(-1.7 * body) + .054 * exp(-1.9 * halo) + .80 * exp(-2.25 * cusp))
+            float body = length(vec3(longBar / 23., shortBar / 5.7, h / 6.4));
+            float halo = length(vec3(longBar / 25., shortBar / 16., h / 10.));
+            float cusp = length(vec3(longBar / 5.5, shortBar / 3.5, h / 3.8));
+            bulge = (.31 * exp(-1.75 * body) + .038 * exp(-2.05 * halo) + .72 * exp(-2.25 * cusp))
               * (1. - smoothstep(39., 66., radius));
           }
 
-          vec3 armColor = mix(vec3(.25, .40, .70), vec3(.49, .68, .91), smoothstep(.14, .81, field.r));
-          vec3 oldColor = mix(vec3(.53, .43, .34), vec3(.26, .38, .57), smoothstep(15., 66., radius));
-          vec3 emission = armColor * stars * .180 + oldColor * oldDisk * .110
-            + vec3(1., .754, .479) * bulge
-            + vec3(.98, .19, .25) * hii * .43
-            + vec3(.15, .081, .049) * extinction * .035;
+          vec3 armColor = mix(vec3(.27, .40, .62), vec3(.59, .73, .94), smoothstep(.13, .80, field.r));
+          vec3 oldColor = mix(vec3(.55, .45, .36), vec3(.27, .34, .47), smoothstep(15., 66., radius));
+          vec3 emission = armColor * stars * .190 + oldColor * oldDisk * .075
+            + vec3(1., .78, .54) * bulge
+            + vec3(.98, .25, .37) * hii * .39
+            + vec3(.16, .09, .052) * extinction * .025;
 
           // Integrate front to back. Dust attenuates everything emitted behind the sample.
           float through = exp(-extinction * segment);
@@ -261,9 +271,11 @@ function createGalaxyVolume() {
         }
 
         // A soft highlight shoulder keeps the nucleus ivory and the arms blue-white.
-        float exposure = mix(.65, 1.19, smoothstep(52., 205., length(eye)));
-        exposure *= mix(.59, 1., smoothstep(.05, .66, abs(ray.y)));
-        vec3 displayLight = pow(1. - exp(-light * exposure), vec3(.90));
+        float exposure = mix(.65, 1.23, smoothstep(52., 205., length(eye)));
+        exposure *= mix(.59, 1., smoothstep(.05, .66, abs(ray.y))) * pictureExposure;
+        vec3 mapped = 1. - exp(-light * exposure);
+        float peak = max(mapped.r, max(mapped.g, mapped.b));
+        vec3 displayLight = pow(mix(mapped, vec3(peak), .12 * smoothstep(.62, 1., peak)), vec3(1.02));
         gl_FragColor = vec4(displayLight * opacityScale, (1. - transmission) * opacityScale);
       }
     `,
@@ -285,9 +297,13 @@ function createGalaxyVolume() {
       return (row * DENSITY_SIZE + column) * 4;
     },
     data,
-    update(opacity, inMotion) {
+    setPicture(exposure, contrast) {
+      material.uniforms.pictureExposure.value = exposure;
+      material.uniforms.dustContrast.value = contrast;
+    },
+    update(opacity, inMotion, smooth) {
       material.uniforms.opacityScale.value = opacity;
-      material.uniforms.sampleSpacing.value = inMotion ? 4.0 : .85;
+      material.uniforms.sampleSpacing.value = inMotion ? (smooth ? 4.0 : 3.2) : (smooth ? 1.15 : .68);
     },
   };
 }

@@ -26,6 +26,12 @@ const helpDialog = document.querySelector("#help");
 const fullscreenToggle = document.querySelector("#fullscreen-toggle");
 const renderQuality = document.querySelector("#render-quality");
 const renderSize = document.querySelector("#render-size");
+const pictureToggle = document.querySelector("#picture-toggle");
+const pictureSettings = document.querySelector("#picture-settings");
+const pictureExposure = document.querySelector("#picture-exposure");
+const pictureDust = document.querySelector("#picture-dust");
+const exposureValue = document.querySelector("#picture-exposure-value");
+const dustValue = document.querySelector("#picture-dust-value");
 
 try {
   startGalaxy();
@@ -36,8 +42,8 @@ try {
 }
 
 function startGalaxy() {
-  const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
-  renderer.setClearColor(0x060810);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+  renderer.setClearColor(0x04070d);
   const gl = renderer.getContext();
   const maxViewport = gl.getParameter(gl.MAX_VIEWPORT_DIMS);
   const maxRenderbuffer = gl.getParameter(gl.MAX_RENDERBUFFER_SIZE);
@@ -73,9 +79,9 @@ function startGalaxy() {
     void main() {
       vec4 view = modelViewMatrix * vec4(position, 1.);
       float size = detail.x * screenScale / max(1., -view.z);
-      gl_PointSize = clamp(size, 1., maxSize);
+      gl_PointSize = clamp(size, min(1.45, maxSize), maxSize);
       vTint = tint;
-      vDetail = vec2(detail.y * min(1., size), detail.z);
+      vDetail = vec2(detail.y * min(1., .17 + size * .83), detail.z);
       gl_Position = projectionMatrix * view;
     }
   `;
@@ -86,8 +92,8 @@ function startGalaxy() {
     void main() {
       vec2 p = gl_PointCoord * 2. - 1.;
       float r = dot(p, p);
-      float light = exp(-7.0 * r) * .78 + exp(-2.9 * r) * .22;
-      light *= 1. - smoothstep(.64, 1., r);
+      float light = exp(-8.0 * r) * .92 + exp(-3.9 * r) * .15;
+      light *= 1. - smoothstep(.68, 1., r);
       gl_FragColor = vec4(vTint, light * vDetail.x * layerOpacity);
     }
   `;
@@ -101,7 +107,7 @@ function startGalaxy() {
       vec2 blades = abs(vec2(p.x + p.y * .22, p.y - p.x * .22));
       float cross = exp(-49. * blades.x - 5.6 * blades.y)
         + exp(-49. * blades.y - 7. * blades.x);
-      float light = exp(-25. * r) + .17 * exp(-4.1 * r) + cross * .24;
+      float light = exp(-23. * r) + .12 * exp(-5.2 * r) + cross * .16;
       gl_FragColor = vec4(vTint, light * vDetail.x * layerOpacity * (1. - smoothstep(.53, 1., r)));
     }
   `;
@@ -169,14 +175,14 @@ function startGalaxy() {
   cloudLayer(sky, 180, () => {
     const point = skyPoint();
     return { ...point, color: random() < .65 ? [.24, .32, .56] : [.37, .24, .42],
-      size: mix(140, 410, random()), opacity: mix(.014, .067, random()) };
+      size: mix(125, 345, random()), opacity: mix(.009, .043, random()) };
   }, cloudFragment, 200);
 
   cloudLayer(sky, 14300, () => {
     const magnitude = random() ** 9;
     const point = skyPoint();
     return { ...point, color: random() < .57 ? blue : (random() < .7 ? pearl : warm),
-      size: .86 + 3.2 * magnitude, opacity: .20 + .65 * magnitude };
+      size: 1.02 + 2.8 * magnitude, opacity: .23 + .64 * magnitude };
   }, starFragment, 10);
 
 
@@ -213,7 +219,7 @@ function startGalaxy() {
     return {
       x, y, z, color,
       size: accent ? .46 + light * .78 : .12 + light * .51,
-      opacity: (accent ? .42 + light * .40 : .13 + light * .40) * (1 - .55 * dust),
+      opacity: (accent ? .50 + light * .39 : .15 + light * .41) * (1 - .57 * dust),
     };
   }
 
@@ -341,7 +347,7 @@ function startGalaxy() {
   solarLabel.title = "示意位置，点击聚焦";
 
   const views = {
-    tilt: { heading: -.18, elevation: .91, distance: 331, roll: -.44, target: [1, -5, 0] },
+    tilt: { heading: -.18, elevation: .91, distance: 348, roll: -.44, target: [1, -3, 0] },
     top: { heading: .06, elevation: 1.545, distance: 354, roll: -.13, target: [0, 0, 0] },
     edge: { heading: .17, elevation: .055, distance: 274, roll: -.09, target: [0, 0, 0] },
     core: { heading: -.62, elevation: .37, distance: 82, roll: -.09, target: [0, 0, 0] },
@@ -563,6 +569,7 @@ function startGalaxy() {
       return;
     }
     if (solarDialog.open) return;
+    setPictureOpen(false);
     solarDialog.showModal();
     solarError.hidden = true;
     solarFrame.hidden = true;
@@ -596,6 +603,7 @@ function startGalaxy() {
   catalogToggle.addEventListener("click", () => setCatalogOpen(catalog.hidden));
   function setHudVisible(visible) {
     hudVisible = visible;
+    if (!visible) setPictureOpen(false);
     document.body.classList.toggle("hud-hidden", !visible);
     hudRestore.hidden = visible;
     (visible ? hudToggle : hudRestore).focus({ preventScroll: true });
@@ -603,7 +611,33 @@ function startGalaxy() {
   }
   hudToggle.addEventListener("click", () => setHudVisible(false));
   hudRestore.addEventListener("click", () => setHudVisible(true));
-  document.querySelector("#help-toggle").addEventListener("click", () => helpDialog.showModal());
+  document.querySelector("#help-toggle").addEventListener("click", () => {
+    setPictureOpen(false);
+    helpDialog.showModal();
+  });
+  function setPictureOpen(open, restoreFocus = false) {
+    pictureSettings.hidden = !open;
+    pictureToggle.setAttribute("aria-expanded", String(open));
+    if (open) renderQuality.focus({ preventScroll: true });
+    else if (restoreFocus) pictureToggle.focus({ preventScroll: true });
+  }
+  pictureToggle.addEventListener("click", () => setPictureOpen(pictureSettings.hidden));
+  document.querySelector("#close-picture").addEventListener("click", () => setPictureOpen(false, true));
+  function applyPicture() {
+    exposureValue.value = `${pictureExposure.value}%`;
+    dustValue.value = `${pictureDust.value}%`;
+    volume.setPicture(pictureExposure.valueAsNumber / 100, pictureDust.valueAsNumber / 100);
+    needsRender = true;
+  }
+  pictureExposure.addEventListener("input", applyPicture);
+  pictureDust.addEventListener("input", applyPicture);
+  document.querySelector("#picture-reset").addEventListener("click", () => {
+    renderQuality.value = "auto";
+    pictureExposure.value = 100;
+    pictureDust.value = 100;
+    applyPicture();
+    resize();
+  });
 
   const desktopBridge = window.chrome?.webview;
   if (desktopBridge) {
@@ -718,6 +752,11 @@ function startGalaxy() {
   });
   window.addEventListener("keydown", event => {
     if (solarDialog.open || helpDialog.open || event.defaultPrevented) return;
+    if (event.key === "Escape" && !pictureSettings.hidden) {
+      event.preventDefault();
+      setPictureOpen(false, true);
+      return;
+    }
     if (event.key.toLowerCase() === "h" && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey &&
         !event.target.closest("input, select, textarea, [contenteditable]")) {
       event.preventDefault();
@@ -737,9 +776,13 @@ function startGalaxy() {
     height = Math.max(1, viewport.clientHeight);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
-    const pixelBudget = { auto: 3840 * 2160, native: Infinity, smooth: 1920 * 1080 }[renderQuality.value];
     displayPixelRatio = window.devicePixelRatio || 1;
-    const pixelRatio = Math.min(displayPixelRatio, widthLimit / width, heightLimit / height,
+    const quality = renderQuality.value;
+    const pixelBudget = { auto: 3840 * 2160, detail: 5120 * 2880, native: Infinity, smooth: 1920 * 1080 }[quality];
+    const screenPixels = width * height * displayPixelRatio ** 2;
+    const autoScale = 1 + .20 * (1 - THREE.MathUtils.smoothstep(screenPixels, 1920 * 1080, 2560 * 1440));
+    const supersample = quality === "detail" ? 1.5 : quality === "auto" ? autoScale : 1;
+    const pixelRatio = Math.min(displayPixelRatio * supersample, widthLimit / width, heightLimit / height,
       Math.sqrt(pixelBudget / (width * height)));
     if (renderer.domElement.width !== Math.floor(width * pixelRatio) ||
         renderer.domElement.height !== Math.floor(height * pixelRatio)) {
@@ -752,8 +795,10 @@ function startGalaxy() {
     }
     renderSize.value = `${gl.drawingBufferWidth} × ${gl.drawingBufferHeight}`;
     const selected = viewButtons.find(button => button.getAttribute("aria-pressed") === "true");
-    if (selected && !flight && oldAspect !== camera.aspect) {
-      desired.distance = views[selected.dataset.view].distance * Math.max(1, 1.26 / camera.aspect);
+    if (selected && oldAspect !== camera.aspect) {
+      const framingDistance = views[selected.dataset.view].distance * Math.max(1, 1.26 / camera.aspect);
+      if (flight) flight.destination.distance = framingDistance;
+      else desired.distance = framingDistance;
     }
   }
   new ResizeObserver(resize).observe(viewport);
@@ -826,7 +871,7 @@ function startGalaxy() {
     const galaxyOpacity = 1 - nearSystem * .87;
     for (const layer of galaxy.children) layer.material.uniforms.layerOpacity.value = galaxyOpacity;
     volume.mesh.visible = nearSystem < .97;
-    volume.update(galaxyOpacity ** 1.7, volumeMoving);
+    volume.update(galaxyOpacity ** 1.7, volumeMoving, renderQuality.value === "smooth");
     system.group.visible = nearSystem > .60;
     if (system.group.visible) system.faceCamera(camera);
     const displayMap = hudVisible && showMap;

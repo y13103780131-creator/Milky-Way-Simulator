@@ -51,15 +51,30 @@
       <button id="open-solar" type="button" hidden>打开太阳系模拟器</button>
     </div>
     <div class="quality-tools">
-      <label for="render-quality">画质</label>
+      <output id="render-size" for="render-quality" title="实际渲染分辨率" aria-live="off"></output>
+      <button id="picture-toggle" type="button" aria-controls="picture-settings" aria-expanded="false">画面</button>
+    </div>
+  </footer>
+  <section id="picture-settings" class="panel picture-settings" aria-labelledby="picture-title" hidden>
+    <div class="picture-heading">
+      <h2 id="picture-title">画面设置</h2>
+      <button type="button" id="close-picture" aria-label="关闭画面设置">×</button>
+    </div>
+    <div class="picture-quality">
+      <label for="render-quality">渲染画质</label>
       <select id="render-quality">
         <option value="auto" selected>自动</option>
+        <option value="detail">高清</option>
         <option value="native">原生</option>
         <option value="smooth">流畅</option>
       </select>
-      <output id="render-size" for="render-quality" title="WebGL 实际渲染分辨率" aria-live="off"></output>
     </div>
-  </footer>
+    <label class="picture-range-label" for="picture-exposure">银河曝光 <output id="picture-exposure-value" for="picture-exposure">100%</output></label>
+    <input id="picture-exposure" type="range" min="65" max="145" value="100">
+    <label class="picture-range-label" for="picture-dust">暗尘对比 <output id="picture-dust-value" for="picture-dust">100%</output></label>
+    <input id="picture-dust" type="range" min="45" max="160" value="100">
+    <button id="picture-reset" type="button">恢复默认</button>
+  </section>
   <button id="hud-restore" type="button" aria-keyshortcuts="H" hidden>显示界面 · H</button>
   <p id="status" class="status" role="status" hidden></p>
   <dialog id="help" aria-labelledby="help-title">
@@ -69,7 +84,7 @@
         <dt>鼠标</dt><dd>左键拖动旋转，滚轮缩放，右键拖动平移。</dd>
         <dt>触屏</dt><dd>单指旋转，双指缩放或平移。</dd>
         <dt>键盘</dt><dd>方向键旋转，+ / − 缩放，Esc 返回上一级，H 隐藏或恢复界面。</dd>
-        <dt>画质</dt><dd>自动按屏幕像素渲染至约 4K 像素量。原生适合更高分辨率，流畅将渲染量限制在约 1080p。</dd>
+        <dt>画质</dt><dd>自动适应屏幕。高清提升内部渲染分辨率，原生按屏幕像素渲染，流畅适合负载较高时使用。</dd>
       </dl>
     </form>
   </dialog>
