@@ -6,7 +6,7 @@ import { extname, isAbsolute, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const galaxyRoot = fileURLToPath(new URL("./", import.meta.url));
-const solarRoot = fileURLToPath(new URL("../太阳系漫游模拟器桌面版/resources/", import.meta.url));
+const solarRoot = fileURLToPath(new URL("./solar/", import.meta.url));
 const galaxyFiles = new Set(["index.html", "styles.css", "galaxy.js", "galaxy-volume.js", "stellar-system.js", "vendor/three.min.js"]);
 const mime = {
   ".html": "text/html; charset=utf-8",
