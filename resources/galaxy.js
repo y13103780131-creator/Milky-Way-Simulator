@@ -1376,10 +1376,12 @@ function startGalaxy() {
   document.querySelector("#close-solar").addEventListener("click", closeSolarExplorer);
   solarDialog.addEventListener("close", restoreSolarNavigation);
 
+  const elevationLimit = 1.545;
   function orbit(dx, dy) {
     cancelFlight();
     desired.heading -= dx * .005;
-    desired.elevation += dy * .0042;
+    desired.elevation = THREE.MathUtils.clamp(desired.elevation + dy * .0042, -elevationLimit, elevationLimit);
+    if (Math.abs(desired.roll) > .001) desired.roll = THREE.MathUtils.lerp(desired.roll, 0, .08);
   }
   function pan(dx, dy) {
     cancelFlight();
@@ -1390,6 +1392,8 @@ function startGalaxy() {
     const center = activeStar?.position ?? activeGroup?.focus ?? activeRegion?.position;
     if (center) {
       targetGoal.sub(center).clampLength(0, activeStar ? 6 : 22).add(center);
+    } else {
+      targetGoal.clampLength(0, 240);
     }
   }
   function zoom(amount) {
@@ -1412,8 +1416,7 @@ function startGalaxy() {
   viewport.addEventListener("contextmenu", event => event.preventDefault());
   viewport.addEventListener("pointerdown", event => {
     if (event.button > 2) return;
-    const panorama = !activeRegion && !activeGroup && !activeStar;
-    const isPan = event.button === 1 || (event.button === 0 && (panorama || event.shiftKey));
+    const isPan = event.button === 2 || event.button === 1 || (event.button === 0 && event.shiftKey);
     const isMarker = Boolean(event.target.closest(".map-marker, .leader-dot"));
     pointers.set(event.pointerId, { point: pointerPosition(event), pan: isPan, dragging: false, onMarker: isMarker });
     if (!isMarker) {
