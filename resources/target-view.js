@@ -66,8 +66,8 @@ function createTargetView(scene) {
   }
 
   function starSurface(target, tint, radius) {
-    const giant = target.model === "giant";
-    const supergiant = target.id === "betelgeuse";
+    const giant = target.model === "giant" || target.model === "hypergiant";
+    const supergiant = target.id === "betelgeuse" || target.id === "uy_scuti";
     const mesh = shader(new THREE.SphereGeometry(radius, 80, 56), { tint, scale: { value: supergiant ? 4 : giant ? 8 : 13 } }, `
       uniform float scale;
       void main() {
@@ -175,7 +175,7 @@ function createTargetView(scene) {
     cloud.renderOrder = 2;
   }
 
-  function dust(kind, tint) {
+  function dust(kind, tint, denseCluster) {
     let state = 814913;
     const random = () => {
       state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
@@ -210,9 +210,9 @@ function createTargetView(scene) {
       }
       add(x,y,z,color,size);
     }
-    const stars = cluster ? 170 : 42;
+    const stars = denseCluster ? 780 : cluster ? 170 : 42;
     for (let i=0; i<stars; i++) {
-      const spread = cluster && i<7 ? 1.18 : 1.9;
+      const spread = denseCluster ? 1.20 : cluster && i<7 ? 1.18 : 1.9;
       add(bell()*spread,bell()*spread*.8,bell()*spread,
         tint, i<(cluster ? 7 : 4) ? .38 : .075);
     }
@@ -252,35 +252,300 @@ function createTargetView(scene) {
     group.add(new THREE.Points(geometry, material));
   }
 
+  function buildWhiteDwarf(tint) {
+    const coreGeo = new THREE.SphereGeometry(0.42, 64, 48);
+    const coreMat = new THREE.ShaderMaterial({
+      uniforms: {
+        clock,
+        tint,
+      },
+      vertexShader: `
+        varying vec3 vNormal;
+        varying vec3 vViewDir;
+        void main() {
+          vNormal = normalize(normalMatrix * normal);
+          vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+          vViewDir = normalize(-mvPos.xyz);
+          gl_Position = projectionMatrix * mvPos;
+        }
+      `,
+      fragmentShader: `
+        uniform float clock;
+        uniform vec3 tint;
+        varying vec3 vNormal;
+        varying vec3 vViewDir;
+        void main() {
+          float NdotV = max(0.0, dot(vNormal, vViewDir));
+          float rim = pow(1.0 - NdotV, 2.5);
+          vec3 diamondWhite = vec3(0.92, 0.96, 1.0);
+          vec3 deepPlasmaBlue = vec3(0.45, 0.72, 1.0);
+          vec3 col = mix(diamondWhite * 1.6, deepPlasmaBlue, rim * 0.85);
+          col += vec3(0.3, 0.5, 0.9) * sin(clock * 3.5 + vNormal.y * 12.0) * 0.08;
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `,
+    });
+    group.add(new THREE.Mesh(coreGeo, coreMat));
+
+    const haloGeo = new THREE.SphereGeometry(0.68, 48, 36);
+    const haloMat = new THREE.ShaderMaterial({
+      uniforms: { clock },
+      vertexShader: `
+        varying vec3 vNormal;
+        varying vec3 vViewDir;
+        void main() {
+          vNormal = normalize(normalMatrix * normal);
+          vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+          vViewDir = normalize(-mvPos.xyz);
+          gl_Position = projectionMatrix * mvPos;
+        }
+      `,
+      fragmentShader: `
+        uniform float clock;
+        varying vec3 vNormal;
+        varying vec3 vViewDir;
+        void main() {
+          float rim = pow(1.0 - abs(dot(vNormal, vViewDir)), 3.2);
+          vec3 haloCol = mix(vec3(0.2, 0.5, 1.0), vec3(0.55, 0.25, 0.85), rim);
+          gl_FragColor = vec4(haloCol, rim * 0.45);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.BackSide,
+    });
+    group.add(new THREE.Mesh(haloGeo, haloMat));
+
+    const spikeCanvas = document.createElement("canvas");
+    spikeCanvas.width = 512;
+    spikeCanvas.height = 512;
+    const sCtx = spikeCanvas.getContext("2d");
+    sCtx.clearRect(0, 0, 512, 512);
+    const grad = sCtx.createRadialGradient(256, 256, 0, 256, 256, 256);
+    grad.addColorStop(0, "rgba(255, 255, 255, 1)");
+    grad.addColorStop(0.12, "rgba(180, 220, 255, 0.85)");
+    grad.addColorStop(0.35, "rgba(70, 130, 255, 0.35)");
+    grad.addColorStop(0.8, "rgba(40, 70, 200, 0.05)");
+    grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+    sCtx.fillStyle = grad;
+    sCtx.fillRect(0, 0, 512, 512);
+    sCtx.fillStyle = "rgba(225, 245, 255, 0.9)";
+    sCtx.fillRect(254, 16, 4, 480);
+    sCtx.fillRect(16, 254, 480, 4);
+
+    const spikeTex = new THREE.CanvasTexture(spikeCanvas);
+    const spikeMat = new THREE.MeshBasicMaterial({
+      map: spikeTex,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      opacity: 0.88,
+    });
+    const spikeMesh = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 5.2), spikeMat);
+    spikeMesh.renderOrder = 10;
+    billboards.push(spikeMesh);
+    group.add(spikeMesh);
+
+    const pCount = 380;
+    const pPos = new Float32Array(pCount * 3);
+    for (let i = 0; i < pCount; i++) {
+      const u = Math.random(), v = Math.random();
+      const theta = u * 2.0 * Math.PI, phi = Math.acos(2.0 * v - 1.0);
+      const dist = 0.55 + Math.random() * 2.2;
+      pPos[i * 3] = dist * Math.sin(phi) * Math.cos(theta);
+      pPos[i * 3 + 1] = dist * Math.sin(phi) * Math.sin(theta);
+      pPos[i * 3 + 2] = dist * Math.cos(phi);
+    }
+    const pGeo = new THREE.BufferGeometry();
+    pGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
+    const pMat = new THREE.PointsMaterial({
+      size: 0.05,
+      color: 0x8ed5ff,
+      transparent: true,
+      opacity: 0.65,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    group.add(new THREE.Points(pGeo, pMat));
+  }
+
+  // 高能中子星 / 脉冲星 3D 视觉模型（维拉脉冲星 / Vela Pulsar）
+  // 特性：致密中子核、相对论双向极区喷流（Relativistic Polar Jets）、相对论同步辐射风环面（Synchrotron Wind Torus）、脉冲星风激波
+  function buildNeutronStar() {
+    const parentRot = new THREE.Group();
+    parentRot.rotation.z = 0.55;
+    parentRot.rotation.x = 0.25;
+    group.add(parentRot);
+
+    const starGeo = new THREE.SphereGeometry(0.22, 48, 36);
+    const starMat = new THREE.ShaderMaterial({
+      uniforms: { clock },
+      vertexShader: `
+        varying vec3 vNormal;
+        varying vec3 vPos;
+        void main() {
+          vNormal = normalize(normalMatrix * normal);
+          vPos = position;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform float clock;
+        varying vec3 vNormal;
+        varying vec3 vPos;
+        void main() {
+          float stripes = sin(vPos.y * 35.0 + clock * 5.0);
+          vec3 nCore = mix(vec3(0.35, 0.65, 1.0), vec3(0.95, 0.85, 0.55), clamp(stripes, 0.0, 1.0));
+          gl_FragColor = vec4(nCore * 1.8, 1.0);
+        }
+      `,
+    });
+    parentRot.add(new THREE.Mesh(starGeo, starMat));
+
+    const jetGeo = new THREE.CylinderGeometry(0.04, 0.38, 5.8, 32, 32, true);
+    jetGeo.translate(0, 2.9, 0);
+    const jetMat = new THREE.ShaderMaterial({
+      uniforms: { clock },
+      vertexShader: `
+        varying vec2 vUv;
+        varying vec3 vPos;
+        void main() {
+          vUv = uv;
+          vPos = position;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform float clock;
+        varying vec2 vUv;
+        varying vec3 vPos;
+        void main() {
+          float len = vUv.y;
+          float decay = (1.0 - smoothstep(0.08, 1.0, len)) * smoothstep(0.0, 0.08, len);
+          float spiral = sin(atan(vPos.x, vPos.z) * 3.0 + len * 24.0 - clock * 6.0);
+          float brightness = (0.55 + 0.45 * spiral) * decay;
+          vec3 jetCol = mix(vec3(0.2, 0.5, 1.0), vec3(0.7, 0.9, 1.0), brightness);
+          gl_FragColor = vec4(jetCol * 2.2, brightness * 0.85);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+    });
+    const jetNorth = new THREE.Mesh(jetGeo, jetMat);
+    parentRot.add(jetNorth);
+
+    const jetSouth = new THREE.Mesh(jetGeo, jetMat);
+    jetSouth.rotation.z = Math.PI;
+    parentRot.add(jetSouth);
+
+    const torusGeo = new THREE.TorusGeometry(1.65, 0.22, 24, 72);
+    torusGeo.rotateX(Math.PI / 2);
+    const torusMat = new THREE.ShaderMaterial({
+      uniforms: { clock },
+      vertexShader: `
+        varying vec2 vUv;
+        varying vec3 vPos;
+        void main() {
+          vUv = uv;
+          vPos = position;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform float clock;
+        varying vec2 vUv;
+        varying vec3 vPos;
+        void main() {
+          float angle = atan(vPos.z, vPos.x);
+          float doppler = 0.5 + 0.5 * sin(angle - clock * 3.5);
+          vec3 ringCol = mix(vec3(0.3, 0.65, 1.0), vec3(1.0, 0.78, 0.35), doppler);
+          gl_FragColor = vec4(ringCol * 1.5, 0.42 + 0.35 * doppler);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+    });
+    parentRot.add(new THREE.Mesh(torusGeo, torusMat));
+
+    const outerTorusGeo = new THREE.TorusGeometry(3.1, 0.14, 16, 64);
+    outerTorusGeo.rotateX(Math.PI / 2);
+    parentRot.add(new THREE.Mesh(outerTorusGeo, torusMat));
+
+    const pCount = 500;
+    const pPos = new Float32Array(pCount * 3);
+    const pCol = new Float32Array(pCount * 3);
+    for (let i = 0; i < pCount; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const r = 0.8 + Math.random() * 3.5;
+      const z = (Math.random() - 0.5) * 1.4;
+      pPos[i * 3] = r * Math.cos(a);
+      pPos[i * 3 + 1] = z;
+      pPos[i * 3 + 2] = r * Math.sin(a);
+      pCol[i * 3] = 0.3 + Math.random() * 0.4;
+      pCol[i * 3 + 1] = 0.6 + Math.random() * 0.4;
+      pCol[i * 3 + 2] = 0.95;
+    }
+    const pGeo = new THREE.BufferGeometry();
+    pGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
+    pGeo.setAttribute("color", new THREE.BufferAttribute(pCol, 3));
+    const pMat = new THREE.PointsMaterial({
+      size: 0.08,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.55,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    parentRot.add(new THREE.Points(pGeo, pMat));
+  }
+
+  function clear() {
+    const resources = new Set();
+    group.traverse(node => {
+      if (node.geometry) resources.add(node.geometry);
+      for (const material of [].concat(node.material ?? [])) {
+        if (material.map) resources.add(material.map);
+        resources.add(material);
+      }
+    });
+    for (const resource of resources) resource.dispose();
+    group.clear();
+    billboards.length = 0;
+    current = null;
+    group.visible = false;
+  }
+
   function setTarget(target) {
     if (current === target) return;
+    clear();
     current = target;
-    for (const child of [...group.children]) {
-      child.geometry.dispose();
-      child.material.dispose();
-      group.remove(child);
-    }
-    billboards.length = 0;
     group.position.copy(target.position);
     group.rotation.set(0, 0, 0);
     const tint = { value: new THREE.Color(target.color).convertLinearToSRGB() };
     if (target.model === "black-hole" || target.model === "pulsar") accretion(tint, target.model === "pulsar");
-    else if (["nebula","cluster","pillars"].includes(target.model)) dust(target.model,tint.value);
-    else starSurface(target, tint, target.solar ? .69 : target.id === "betelgeuse" ? 1.62 : target.model === "giant" ? 1.35 : 1.12);
+    else if (target.model === "white-dwarf") buildWhiteDwarf(tint);
+    else if (target.model === "neutron-star") buildNeutronStar();
+    else if (["nebula","cluster","pillars"].includes(target.model)) dust(target.model, tint.value, target.id === "m11");
+    else starSurface(target, tint, target.solar ? .88 : target.id === "uy_scuti" ? 2.20 : target.id === "betelgeuse" ? 1.62 : target.model === "giant" ? 1.35 : 1.12);
   }
 
   return {
-    group, setTarget,
+    group, setTarget, clear,
     update(camera, seconds, physicalHeight) {
       clock.value = seconds;
       camera.getWorldQuaternion(cameraRotation);
-      if (current.model === "pillars") {
+      if (current?.model === "pillars") {
         // Keep the characteristic silhouettes facing the arrival camera.
         group.rotation.y = current.presentationAngle;
       }
       for (const mesh of billboards) mesh.quaternion.copy(cameraRotation);
       for (const child of group.children) {
-        if (child.isPoints) child.material.uniforms.height.value = physicalHeight;
+        if (child.isPoints && child.material.uniforms?.height) child.material.uniforms.height.value = physicalHeight;
       }
     },
   };

@@ -3,7 +3,7 @@
 
 const viewport = document.querySelector("#viewport");
 const statusMessage = document.querySelector("#status");
-const solarButton = document.querySelector("#solar-location");
+const mapBreadcrumbs = document.querySelector("#map-breadcrumbs");
 const viewButtons = [...document.querySelectorAll("[data-view]")];
 const solarShortcut = document.querySelector("#solar-shortcut");
 const openSolar = document.querySelector("#open-solar");
@@ -37,6 +37,138 @@ const dustValue = document.querySelector("#picture-dust-value");
 const startup = document.querySelector("#startup");
 const startupDeadline = performance.now() + 1100;
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const profile = targetInfoLabel ? targetInfoLabel.parentElement : document.querySelector(".profile-info");
+
+let currentLanguage = (function() {
+  try { return localStorage.getItem("galaxy_lang") === "en" ? "en" : "zh"; } catch { return "zh"; }
+})();
+window.galaxyLang = currentLanguage;
+
+const i18n = {
+  zh: {
+    appTitle: "银河系漫游模拟器",
+    catalogBtn: "探索目录",
+    regionTab: "银河区域",
+    objectsTab: "天体",
+    catalogTitleRegions: "银河区域",
+    catalogTitleObjects: "天体目录",
+    catalogTip: "切换到「天体」可浏览全部观测目标。",
+    viewTilt: "斜视",
+    viewTop: "俯视",
+    viewEdge: "盘面",
+    viewCore: "银心",
+    mapLabels: "标签",
+    solarLoc: "太阳位置",
+    solarGo: "前往太阳",
+    solarEnter: "进入太阳系",
+    solarEnterSub: "探索八大行星、卫星与公转轨道",
+    picture: "画面",
+    sound: "声音",
+    about: "关于",
+    help: "操作说明",
+    hideUI: "隐藏界面",
+    showUI: "显示界面 · H",
+    enterFullscreen: "进入全屏",
+    exitFullscreen: "退出全屏",
+    exitApp: "退出程序",
+    backUpper: "返回上一级视野",
+    galaxyOverview: "银河全域",
+    coreView: "银心近景",
+    flightNav: "航渡中 · ",
+    dossierGalaxy: "银河档案",
+    dossierRegion: "旋臂档案",
+    dossierGroup: "星体群档案",
+    dossierTarget: "天体档案",
+    expandHint: "点击查看详细介绍 ▾",
+    collapseHint: "收起详细介绍 ▴",
+    observeTitleTarget: "特写中可以看到什么",
+    observeTitleRegion: "结构与观测要点",
+    modelNoteTarget: "特写为按观测特征制作的艺术化模型，尺寸和亮度经过调整。",
+    modelNoteRegion: "全景与区域图像来源于空间望远镜与天文学家巡天测绘整合成果。",
+    langToggleText: "EN / 中文",
+    galaxyOverviewTitle: "银河系全景",
+  },
+  en: {
+    appTitle: "MILKY WAY EXPLORER",
+    catalogBtn: "Catalog",
+    regionTab: "Galactic Regions",
+    objectsTab: "Celestial Bodies",
+    catalogTitleRegions: "Galactic Regions",
+    catalogTitleObjects: "Celestial Bodies",
+    catalogTip: "Switch to 'Celestial Bodies' to view all targets.",
+    viewTilt: "Tilt",
+    viewTop: "Top",
+    viewEdge: "Edge",
+    viewCore: "Core",
+    mapLabels: "Labels",
+    solarLoc: "Sun Location",
+    solarGo: "Go to Sun",
+    solarEnter: "Enter Solar System",
+    solarEnterSub: "Explore 8 planets, moons & orbits",
+    picture: "Picture",
+    sound: "Audio",
+    about: "About",
+    help: "Help",
+    hideUI: "Hide UI",
+    showUI: "Show UI · H",
+    enterFullscreen: "Fullscreen",
+    exitFullscreen: "Exit Fullscreen",
+    exitApp: "Exit",
+    backUpper: "Back",
+    galaxyOverview: "Milky Way Galaxy",
+    galaxyOverviewTitle: "Milky Way Galaxy",
+    coreView: "Galactic Center",
+    flightNav: "Cruising · ",
+    dossierGalaxy: "Galaxy Dossier",
+    dossierRegion: "Arm Dossier",
+    dossierGroup: "Stellar Group Dossier",
+    dossierTarget: "Target Dossier",
+    expandHint: "Click for Details ▾",
+    collapseHint: "Collapse Details ▴",
+    observeTitleTarget: "What to Observe",
+    observeTitleRegion: "Structure & Highlights",
+    modelNoteTarget: "Close-up is an artistic model adjusted for visualization scale and luminosity.",
+    modelNoteRegion: "Panoramic data sourced from space telescopes and sky surveys.",
+    langToggleText: "中文 / EN",
+  }
+};
+
+const nameTranslations = {
+  "银河系": "Milky Way",
+  "银河系全景": "Milky Way Galaxy",
+  "英仙臂": "Perseus Arm",
+  "盾牌—半人马臂": "Scutum–Centaurus Arm",
+  "人马—船底臂": "Sagittarius–Carina Arm",
+  "猎户支臂": "Orion Spur",
+  "银河核": "Galactic Core",
+  "太阳": "The Sun",
+  "人马座 A*": "Sagittarius A*",
+  "比邻星": "Proxima Centauri",
+  "天狼星 B": "Sirius B",
+  "维拉脉冲星": "Vela Pulsar",
+  "参宿四": "Betelgeuse",
+  "毕宿五": "Aldebaran",
+  "蟹状脉冲星": "Crab Pulsar",
+  "天鹅座 X-1": "Cygnus X-1",
+  "猎户座大星云": "Orion Nebula",
+  "鹰状星云 · 创生之柱": "Pillars of Creation",
+  "昴星团": "Pleiades",
+  "本地泡星群": "Local Bubble Group",
+  "猎户分子云复合群": "Orion Molecular Cloud",
+  "金牛—昂宿星流群": "Taurus-Pleiades Stream",
+  "船帆座超新星遗迹区": "Vela Remnant Region",
+  "巨蛇座星云群": "Serpens Nebula Complex",
+  "天鹅座高能双星区": "Cygnus High-Energy Binary",
+  "金牛—御夫超新星遗迹群": "Taurus-Auriga Remnant",
+  "中央致密天体群": "Central Compact Objects",
+  "盾牌座 UY": "UY Scuti",
+  "野鸭星团 · M11": "Wild Duck Cluster · M11",
+  "盾牌座恒星爆发与巨星群": "Scutum Starburst & Hypergiant Group",
+};
+
+function t(key) {
+  return i18n[currentLanguage]?.[key] ?? i18n.zh[key] ?? key;
+}
 
 // Give the opening logo a paint before initializing the 3D scene.
 requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -45,7 +177,7 @@ requestAnimationFrame(() => requestAnimationFrame(() => {
   } catch (error) {
     console.error(error);
     startup.hidden = true;
-    statusMessage.textContent = "无法启动三维场景。请确认 WebView2 Runtime 和显卡驱动支持 WebGL。";
+    statusMessage.textContent = "无法启动三维场景。请确认 WebView2 Runtime 与显卡驱动支持 WebGL。";
     statusMessage.hidden = false;
   }
 }));
@@ -252,20 +384,74 @@ function startGalaxy() {
   foregroundStars.renderOrder = -10;
 
   const solarPoint = new THREE.Vector3(45, 1.2, -24);
-  const sun = { name: "太阳", type: "恒星 · 太阳系入口", position: solarPoint, color: 0xffc584, solar: true, labelPriority: 1 };
-  const regions = [
-    { name: "英仙臂", english: "PERSEUS ARM", position: new THREE.Vector3(-64, 1, -37), distance: 42,
-      summary: "英仙臂是银河系的主要旋臂之一。射电天文学家通过恒星形成区的微波激射视差测绘它的位置。画面中的旋臂边界和发光云团经过艺术化处理。", targets: [] },
-    { name: "银河核", english: "GALACTIC CENTER", position: new THREE.Vector3(0, 2, 1), distance: 48, callout: true,
-      summary: "银河核位于核球中央。前方暗尘吸收可见光，红外观测能穿透部分尘埃，揭示中心附近密集的恒星。银河系的中心黑洞是人马座 A*。", targets: [galaxyTargets[0]] },
-    { name: "猎户支臂", english: "ORION SPUR", position: solarPoint, distance: 38, solar: true,
-      summary: "太阳位于猎户支臂，也称本地臂。它位于人马臂和英仙臂之间。可以从这里进入太阳系，也可以探访附近的恒星、星团和恒星形成区。",
-      targets: [sun, ...galaxyTargets.filter(target => ["proxima", "betelgeuse", "orion", "pleiades", "aldebaran"].includes(target.id))] },
-    { name: "盾牌—半人马臂", english: "SCUTUM–CENTAURUS ARM", position: new THREE.Vector3(-10, 0, 67), distance: 42,
-      summary: "盾牌—半人马臂是银河系主要旋臂之一，与银河中央棒附近的结构相连。从太阳所在位置朝这一区域望去，会穿过富含尘埃的银河盘。", targets: [] },
-  ];
-  const solarRegion = regions.find(region => region.solar);
+  const sun = {
+    id: "sun",  name: "太阳", english: "SUN", solar: true, type: "黄矮星", typeEn: "G-type main-sequence star",
+    labelPriority: 1, position: solarPoint, color: 0xffc584,
+    story: "太阳是太阳系的中心恒星。可从本地泡飞临太阳，再进入内嵌太阳系观察各行星。",
+    storyEn: "The Sun is the central star of the Solar System. Approach it from the Local Bubble, then open the embedded Solar System to explore the planets.",
+    observe: "特写表现光球和日冕。进入太阳系后可查看八大行星和轨道。",
+    observeEn: "The close-up depicts the photosphere and corona. The Solar System view shows the eight planets and their orbits.",
+    facts: [["类别", "G 型主序星"], ["位置", "猎户支臂 · 本地泡"]],
+    factsEn: [["Category", "G-type main-sequence star"], ["Location", "Orion Spur · Local Bubble"]],
+  };
+  const galaxyOverview = {
+    name: "银河系", english: "MILKY WAY",
+    summary: "银河系是太阳所在的棒旋星系。沿航图可以从全域抵近区域、星体群和独立目标。",
+    summaryEn: "The Milky Way is the barred spiral galaxy that contains the Sun. The atlas leads from the full galaxy to regions, stellar groups and individual targets.",
+    photo: "milky-way.jpg", caption: "从地球观测的银河带全天拼接图",
+    captionEn: "All-sky mosaic of the Milky Way as observed from Earth", credit: "ESO/S. Brunier",
+  };
   for (const object of galaxyTargets) object.position = galacticPosition(solarPoint, object.coordinates);
+
+  const targetsById = new Map([sun, ...galaxyTargets].map(item => [item.id, item]));
+  const stellarGroups = [
+    { id: "group-central-compact", regionId: "core", name: "银河中心恒星区", english: "Galactic Center Stellar Region", anchor: [-1, 2, 3], members: ["sgr"], illustration: "sgr" },
+    { id: "group-taurus-remnant", regionId: "perseus", name: "金牛座超新星遗迹", english: "Taurus Supernova Remnant", anchor: [-59, 2, -40], members: ["crab"], illustration: "crab" },
+    { id: "group-scutum-complex", regionId: "scutum", name: "盾牌座深空目标", english: "Scutum Deep-sky Targets", anchor: [-6, 1, 63], members: ["uy_scuti", "m11"], illustration: "m11" },
+    { id: "group-serpens-nebula", regionId: "sagittarius", name: "巨蛇座星云群", english: "Serpens Nebula Region", anchor: [35, .2, -17], members: ["eagle"], illustration: "eagle" },
+    { id: "group-cygnus-binary", regionId: "orion", name: "天鹅座高能双星区", english: "Cygnus High-energy Binary Region", anchor: [48, 2, -34], members: ["cygnus"], illustration: "cygnus" },
+    { id: "group-local-bubble", regionId: "orion", name: "本地泡星群", english: "Local Bubble", anchor: [43.5, 2.2, -22.5], members: ["sun", "proxima", "sirius_b"] },
+    { id: "group-orion-cloud", regionId: "orion", name: "猎户座方向", english: "Toward Orion", anchor: [48, 1.2, -24], members: ["betelgeuse", "orion"], illustration: "orion" },
+    { id: "group-pleiades-stream", regionId: "orion", name: "金牛座方向", english: "Toward Taurus", anchor: [45.8, .7, -25], members: ["pleiades", "aldebaran"], illustration: "pleiades" },
+    { id: "group-vela-remnant", regionId: "orion", name: "船帆座超新星遗迹区", english: "Vela Supernova Remnant", anchor: [47, -.6, -21.5], members: ["vela"], illustration: "vela" },
+  ].map(group => {
+    const picture = targetsById.get(group.illustration);
+    const targets = group.members.map(id => targetsById.get(id));
+    const focus = new THREE.Vector3();
+    for (const target of targets) focus.add(target.position);
+    focus.divideScalar(targets.length);
+    return {
+      ...group, position: new THREE.Vector3(...group.anchor), focus, distance: 22, targets,
+      summary: "此处汇集同一天区或附近的观测目标。目标之间的距离和位置以各自档案为准。",
+      summaryEn: "This atlas group collects targets from the same sky direction or neighborhood. Each target has its own coordinates and distance.",
+      photo: picture?.photo, caption: picture?.caption, captionEn: picture?.captionEn, credit: picture?.credit,
+    };
+  });
+
+  const regions = [
+    { id: "perseus", name: "英仙臂", english: "Perseus Arm", anchor: [-64, 1, -37], distance: 42,
+      summary: "英仙臂是银河系的主要旋臂之一。射电视差测量可以约束旋臂的轨迹。",
+      summaryEn: "The Perseus Arm is a major spiral arm. Radio parallax measurements help trace its structure." },
+    { id: "core", name: "银河核", english: "Galactic Center", anchor: [0, 2, 1], distance: 48, callout: true,
+      summary: "暗尘遮挡了银心的部分可见光，红外观测和恒星轨道研究揭示了银河中心的致密环境。",
+      summaryEn: "Dust obscures the Galactic Center in visible light. Infrared observations and stellar orbits reveal its dense environment." },
+    { id: "orion", name: "猎户支臂", english: "Orion Spur", anchor: [38, 1.8, -30], distance: 38, solar: true,
+      summary: "太阳位于猎户支臂，也称本地臂。其下的航图分组可通往太阳近邻和多个天区。",
+      summaryEn: "The Sun lies in the Orion Spur, also called the Local Arm. Its atlas groups lead to nearby stars and several sky regions." },
+    { id: "scutum", name: "盾牌—半人马臂", english: "Scutum–Centaurus Arm", anchor: [-10, 0, 67], distance: 42,
+      summary: "这是银河系的主要旋臂之一。航图中的盾牌座分组可用于比较红超巨星和致密疏散星团。",
+      summaryEn: "This is a major Galactic arm. The Scutum atlas group lets you compare a red supergiant with a dense open cluster." },
+    { id: "sagittarius", name: "人马—船底臂", english: "Sagittarius–Carina Arm", anchor: [26, .8, -14], distance: 40,
+      summary: "这条旋臂位于太阳轨道内侧，含有多个恒星形成区。可从目录进入巨蛇座方向的创生之柱。",
+      summaryEn: "This arm lies inward of the Solar orbit and hosts star-forming regions. The Serpens entry leads to the Pillars of Creation." },
+  ].map(region => {
+    const groups = stellarGroups.filter(group => group.regionId === region.id);
+    const picture = groups.find(group => group.photo);
+    return {...region, position: new THREE.Vector3(...region.anchor), groups,
+      targets: groups.flatMap(group => group.targets),
+      photo: picture?.photo, caption: picture?.caption, captionEn: picture?.captionEn, credit: picture?.credit};
+  });
+  const solarRegion = regions.find(region => region.solar);
   const closeup = createTargetView(scene);
   const clusterScene = new THREE.Group();
   scene.add(clusterScene);
@@ -319,8 +505,79 @@ function startGalaxy() {
     return button;
   }
 
+  const svgNS = "http://www.w3.org/2000/svg";
+  const leaderLinesSvg = document.querySelector("#leader-lines");
+  function createLeaderElements(item, isCelestial = false) {
+    const line = document.createElementNS(svgNS, "line");
+    line.classList.add("leader-line");
+    if (isCelestial) line.classList.add("celestial-line");
+    const dot = document.createElementNS(svgNS, "circle");
+    dot.classList.add("leader-dot");
+    if (isCelestial) dot.classList.add("celestial-dot");
+    dot.setAttribute("r", isCelestial ? "2.6" : "2.8");
+    if (leaderLinesSvg) leaderLinesSvg.append(line, dot);
+    item.leaderLine = line;
+    item.leaderDot = dot;
+
+    const highlight = () => {
+      line.classList.add("highlight");
+      dot.classList.add("highlight");
+      if (item.marker) item.marker.classList.add("leader-hover");
+    };
+    const unhighlight = () => {
+      line.classList.remove("highlight");
+      dot.classList.remove("highlight");
+      if (item.marker) item.marker.classList.remove("leader-hover");
+    };
+
+    if (item.marker) {
+      item.marker.addEventListener("mouseenter", highlight);
+      item.marker.addEventListener("mouseleave", unhighlight);
+    }
+    dot.addEventListener("mouseenter", highlight);
+    dot.addEventListener("mouseleave", unhighlight);
+    dot.addEventListener("click", event => {
+      event.stopPropagation();
+      if (item.marker && !item.marker.hidden) item.marker.click();
+    });
+  }
+
+  function showCelestialDossier(object) {
+    const isEn = currentLanguage === "en";
+    targetTitle.textContent = isEn ? (nameTranslations[object.name] || object.english || object.name) : object.name;
+    targetEnglish.textContent = isEn ? (object.name !== object.english ? object.name : "") : (object.english || "");
+    const summaryText = isEn
+      ? (object.storyEn ?? object.story ?? "")
+      : (object.story ?? "");
+    targetSummary.textContent = summaryText;
+    updateDossier(object, true);
+    profile.open = true;
+    updateInfoLabel();
+    needsRender = true;
+  }
+
+  let previewTarget = null;
+  let previewTimer;
+  function clearPreview() {
+    clearTimeout(previewTimer);
+    previewTarget = null;
+  }
+
+  function handleCelestialInteraction(object, enter = false) {
+    clearTimeout(previewTimer);
+    if (enter) {
+      flyToTarget(object);
+    } else {
+      previewTimer = setTimeout(() => {
+        previewTarget = object;
+        showCelestialDossier(object);
+      }, 280);
+    }
+  }
+
   for (const region of regions) {
     region.marker = marker(region.name, "map-marker", () => flyToRegion(region));
+    createLeaderElements(region);
     region.detail = new THREE.Group();
     region.detail.visible = false;
     region.detail.position.copy(region.position);
@@ -340,12 +597,37 @@ function startGalaxy() {
         size: mix(1.7, 5.2, random()), opacity: mix(.009, .056, random()) };
     }, cloudFragment, 100);
   }
-  for (const object of [sun, ...galaxyTargets]) {
-    object.marker = marker(object.name, "map-marker object-marker", () => flyToTarget(object));
-    object.marker.style.setProperty("--object-color", "#" + object.color.toString(16).padStart(6, "0"));
-    object.marker.title = object.type;
+  for (const group of stellarGroups) {
+    group.marker = marker(group.name, "map-marker group-marker", () => flyToGroup(group));
+    group.marker.title = group.english || group.name;
+    createLeaderElements(group);
   }
-  const localLabels = [sun, ...galaxyTargets];
+  const allCelestialTargets = [sun, ...galaxyTargets];
+  for (const object of allCelestialTargets) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "map-marker celestial-green-marker";
+    btn.textContent = object.name;
+    btn.hidden = true;
+    btn.title = currentLanguage === "en" ? (object.typeEn || object.type) : object.type;
+    btn.addEventListener("click", event => {
+      handleCelestialInteraction(object, event.detail === 0);
+    });
+    btn.addEventListener("dblclick", event => {
+      event.preventDefault();
+      event.stopPropagation();
+      handleCelestialInteraction(object, true);
+    });
+    viewport.appendChild(btn);
+    object.marker = btn;
+    createLeaderElements(object, true);
+
+    object.leaderDot.addEventListener("dblclick", event => {
+      event.stopPropagation();
+      handleCelestialInteraction(object, true);
+    });
+  }
+  const localLabels = [...allCelestialTargets];
   const labelPriority = object => object.labelPriority ?? 3;
   localLabels.sort((a, b) => labelPriority(a) - labelPriority(b));
   const galaxyLabel = {
@@ -358,6 +640,7 @@ function startGalaxy() {
     }),
   };
   galaxyLabel.marker.title = "放大银河航图";
+  createLeaderElements(galaxyLabel);
   const labelBounds = new Map();
   const labelObstacles = [catalog, catalogToggle, targetTitle.closest(".details")];
   // Each band gives the fully visible and fully hidden distances.
@@ -371,7 +654,6 @@ function startGalaxy() {
   };
   const target = new THREE.Vector3();
   const targetGoal = new THREE.Vector3(...views.tilt.target);
-  const worldUp = new THREE.Vector3(0, 1, 0);
   const panRight = new THREE.Vector3();
   const panUp = new THREE.Vector3();
   const projected = new THREE.Vector3();
@@ -388,6 +670,7 @@ function startGalaxy() {
   let showLabels = true;
   let activeView = "tilt";
   let activeRegion = null;
+  let activeGroup = null;
   let activeStar = null;
   let showAllObjects = false;
   let dossierTarget;
@@ -402,7 +685,18 @@ function startGalaxy() {
   const targetPhoto = document.querySelector("#target-photo");
   const targetCredit = document.querySelector("#target-credit");
   const observationDialog = document.querySelector("#observation-dialog");
-  const profile = targetInfoLabel.parentElement;
+  const aboutDialog = document.querySelector("#about-dialog");
+  const aboutToggle = document.querySelector("#about-toggle");
+  const closeAbout = document.querySelector("#close-about");
+  const languageToggle = document.querySelector("#language-toggle");
+
+  function updateInfoLabel() {
+    const labelText = (previewTarget || activeStar) ? t("dossierTarget")
+      : activeGroup ? t("dossierGroup") : activeRegion ? t("dossierRegion") : t("dossierGalaxy");
+    const hintText = profile.open ? t("collapseHint") : t("expandHint");
+    targetInfoLabel.innerHTML = `<span class="profile-label-text">${labelText}</span><span class="expand-hint">${hintText}</span>`;
+  }
+  profile.addEventListener("toggle", updateInfoLabel);
   document.querySelector("#enlarge-observation").addEventListener("click", () => {
     const photo = document.querySelector("#observation-photo");
     photo.src = targetPhoto.src;
@@ -426,22 +720,48 @@ function startGalaxy() {
     needsRender = true;
   }
 
-  function updateDossier(object) {
-    if (dossierTarget === object) return;
-    dossierTarget = object;
-    dossier.hidden = !object?.photo;
+  let dossierLang = null;
+  function updateDossier(object, force = false) {
+    const targetObj = object ?? (activeRegion ?? galaxyOverview);
+    if (!force && dossierTarget === targetObj && dossierLang === currentLanguage) return;
+    dossierTarget = targetObj;
+    dossierLang = currentLanguage;
+    dossier.hidden = !targetObj;
+    targetPhoto.closest("figure").hidden = !targetObj?.photo;
     profile.closest(".details").classList.toggle("has-dossier", !dossier.hidden);
-    if (!object?.photo) return;
-    profile.open = catalogSpace.matches;
+    const solarEntryBox = document.querySelector("#solar-entry-box");
+    if (solarEntryBox) {
+      solarEntryBox.hidden = !targetObj?.solar;
+    }
+    if (!targetObj) return;
+    profile.open = false; // 默认轻量折叠状态，释放 3D 视野（响应需求 5）
+    updateInfoLabel();
     profile.closest(".details").scrollTop = 0;
-    const [lightYears, longitude, latitude] = object.coordinates;
-    const facts = [
-      ["类别", object.type],
-      ["天区", object.constellation],
-      ["距太阳", "约 " + lightYears.toLocaleString("zh-CN") + " 光年"],
-      ["银经／银纬", longitude + "° / " + latitude + "°"],
-      ["观测要点", object.fact],
-    ];
+
+    const isEn = currentLanguage === "en";
+    let facts = [];
+    if (isEn && targetObj.factsEn) {
+      facts = targetObj.factsEn;
+    } else if (!isEn && targetObj.facts) {
+      facts = targetObj.facts;
+    } else if (targetObj.facts) {
+      facts = targetObj.facts;
+    } else if (targetObj.coordinates) {
+      const [lightYears, longitude, latitude] = targetObj.coordinates;
+      facts = isEn ? [
+        ["Category", targetObj.typeEn || targetObj.type],
+        ["Constellation", targetObj.constellationEn || targetObj.constellation],
+        ["Distance from Sun", `approx. ${lightYears.toLocaleString("en-US")} ly`],
+        ["Gal. Longitude / Latitude", `${longitude}° / ${latitude}°`],
+        ["Key Observation", targetObj.factEn || targetObj.fact],
+      ] : [
+        ["类别", targetObj.type],
+        ["天区", targetObj.constellation],
+        ["距太阳", "约 " + lightYears.toLocaleString("zh-CN") + " 光年"],
+        ["银经／银纬", longitude + "° / " + latitude + "°"],
+        ["观测要点", targetObj.fact],
+      ];
+    }
     document.querySelector("#target-facts").replaceChildren(...facts.flatMap(([key, value]) => {
       const term = document.createElement("dt");
       const description = document.createElement("dd");
@@ -449,79 +769,229 @@ function startGalaxy() {
       description.textContent = value;
       return [term, description];
     }));
-    targetPhoto.src = "observations/" + object.photo;
-    targetPhoto.alt = object.caption;
-    targetCredit.textContent = object.caption + " · " + object.credit;
-    document.querySelector("#target-observe").textContent = object.observe;
+    if (targetObj.photo) targetPhoto.src = "observations/" + targetObj.photo;
+    else targetPhoto.removeAttribute("src");
+    const captionStr = (isEn && targetObj.captionEn) ? targetObj.captionEn : (targetObj.caption || targetObj.name);
+    targetPhoto.alt = captionStr;
+    targetCredit.textContent = (captionStr ? captionStr + " · " : "") + (targetObj.credit || "");
+    const observeTitle = document.querySelector("#target-observe-title");
+    observeTitle.hidden = !targetObj.observe;
+    if (observeTitle) {
+      observeTitle.textContent = activeStar ? t("observeTitleTarget") : t("observeTitleRegion");
+    }
+    const observeText = isEn
+      ? (targetObj.observeEn || targetObj.storyEn || targetObj.observe || targetObj.story || "")
+      : (targetObj.observe || targetObj.story || "");
+    document.querySelector("#target-observe").textContent = targetObj.observe ? observeText : "";
+    const modelNote = document.querySelector("#model-note");
+    if (modelNote) {
+      modelNote.hidden = !targetObj.model && !targetObj.solar;
+      modelNote.textContent = t("modelNoteTarget");
+    }
+  }
+
+  function updateBreadcrumbs() {
+    if (!mapBreadcrumbs) return;
+    const crumbs = [];
+
+    // Level 1: 银河系全景
+    crumbs.push({
+      name: t("galaxyOverviewTitle"),
+      level: 1,
+      active: !activeRegion && !activeGroup && !activeStar,
+      action: () => broadView(),
+    });
+
+    // Level 2: 旋臂/核球
+    if (activeRegion) {
+      const regName = currentLanguage === "en" ? (nameTranslations[activeRegion.name] || activeRegion.english || activeRegion.name) : activeRegion.name;
+      crumbs.push({
+        name: regName,
+        level: 2,
+        active: !!activeRegion && !activeGroup && !activeStar,
+        action: () => flyToRegion(activeRegion),
+      });
+    }
+
+    // Level 3: 星体群
+    if (activeGroup) {
+      const grpName = currentLanguage === "en" ? (nameTranslations[activeGroup.name] || activeGroup.english || activeGroup.name) : activeGroup.name;
+      crumbs.push({
+        name: grpName,
+        level: 3,
+        active: !!activeGroup && !activeStar,
+        action: () => flyToGroup(activeGroup),
+      });
+    }
+
+    // Level 4: 星体特写
+    if (activeStar) {
+      const starName = currentLanguage === "en" ? (nameTranslations[activeStar.name] || activeStar.english || activeStar.name) : activeStar.name;
+      crumbs.push({
+        name: starName,
+        level: 4,
+        active: true,
+        action: () => flyToTarget(activeStar),
+      });
+    }
+
+    mapBreadcrumbs.replaceChildren(...crumbs.flatMap((crumb, idx) => {
+      const isLast = idx === crumbs.length - 1;
+      const elements = [];
+      if (crumb.active || isLast) {
+        const span = document.createElement("span");
+        span.className = "crumb crumb-active";
+        span.textContent = crumb.name;
+        elements.push(span);
+      } else {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "crumb";
+        btn.textContent = crumb.name;
+        btn.title = (currentLanguage === "en" ? "Return to " : "返回 ") + crumb.name;
+        btn.addEventListener("click", crumb.action);
+        elements.push(btn);
+      }
+      if (!isLast) {
+        const sep = document.createElement("span");
+        sep.className = "crumb-sep";
+        sep.textContent = "›";
+        elements.push(sep);
+      }
+      return elements;
+    }));
   }
 
   function updateCatalog() {
-    const targets = showAllObjects ? galaxyTargets : activeRegion?.targets ?? regions;
+    const isEn = currentLanguage === "en";
     const centerView = !activeRegion && activeView === "core";
-    targetTitle.textContent = activeStar?.name ?? activeRegion?.name ?? (centerView ? "银河核" : "银河系");
-    targetEnglish.textContent = activeStar?.english ?? activeRegion?.english ?? (centerView ? "GALACTIC CENTER" : "MILKY WAY");
-    targetInfoLabel.textContent = activeStar ? "天体图文资料" : "区域资料";
-    targetSummary.textContent = activeStar?.story ?? (activeStar?.solar ? "太阳系可通过底栏按钮继续探索行星、卫星和轨道。"
-      : activeRegion?.summary ?? (centerView ? regions[1].summary : "银河系是棒旋星系。可从探索目录了解旋臂，或通过「知名天体」飞往真实天体。"));
-    updateDossier(activeStar);
+    const currentViewObj = activeStar ?? activeGroup ?? activeRegion ?? (centerView ? regions.find(r => r.name === "银河核") : galaxyOverview);
+    targetTitle.textContent = isEn ? (nameTranslations[currentViewObj.name] || currentViewObj.english || currentViewObj.name) : currentViewObj.name;
+    targetEnglish.textContent = isEn ? (currentViewObj.name !== currentViewObj.english ? currentViewObj.name : "") : (currentViewObj.english || "");
+    updateInfoLabel();
+    const summaryText = isEn
+      ? (currentViewObj.storyEn ?? currentViewObj.summaryEn ?? currentViewObj.story ?? currentViewObj.summary ?? "")
+      : (currentViewObj.story ?? currentViewObj.summary ?? "");
+    targetSummary.textContent = summaryText;
+    if (previewTarget) showCelestialDossier(previewTarget);
+    else updateDossier(currentViewObj);
     regionTab.setAttribute("aria-pressed", String(!showAllObjects));
     objectsTab.setAttribute("aria-pressed", String(showAllObjects));
-    catalogTitle.textContent = showAllObjects ? "天体目录" : activeRegion?.name ?? "银河区域";
+    catalogTitle.textContent = showAllObjects ? t("catalogTitleObjects") : t("catalogTitleRegions");
 
-    if (catalogTargets !== targets) {
-      catalogTargets = targets;
-      catalogItems.replaceChildren(...targets.map(target => {
+    catalogItems.replaceChildren();
+
+    if (showAllObjects) {
+      // 天体 Tab：显示全量天体，带类型小标
+      for (const target of allCelestialTargets) {
         const button = document.createElement("button");
         button.type = "button";
+        button.className = "catalog-star-btn";
+        if (target === activeStar) button.setAttribute("aria-current", "true");
+
         const title = document.createElement("span");
-        title.textContent = target.name;
-        if (target.type) {
+        title.textContent = isEn ? (nameTranslations[target.name] || target.english || target.name) : target.name;
+        const typeStr = isEn ? (target.typeEn || target.type) : target.type;
+        if (typeStr) {
           const type = document.createElement("small");
-          type.textContent = target.type;
+          type.textContent = typeStr;
           title.appendChild(type);
         }
         button.appendChild(title);
         button.addEventListener("click", () => {
           if (!catalogSpace.matches) setCatalogOpen(false);
-          target.marker.click();
+          flyToTarget(target);
         });
-        return button;
-      }));
-      if (!targets.length) {
-        const note = document.createElement("p");
-        note.textContent = "切换到「知名天体」可浏览全部观测目标。";
-        catalogItems.appendChild(note);
+        catalogItems.appendChild(button);
+      }
+    } else {
+      // 银河区域 Tab：树状展开层级结构 (旋臂 -> 星体群 -> 天体)
+      for (const region of regions) {
+        const regBtn = document.createElement("button");
+        regBtn.type = "button";
+        regBtn.className = "catalog-region-btn";
+        if (region === activeRegion) regBtn.setAttribute("aria-current", "true");
+        regBtn.textContent = currentLanguage === "en" ? (nameTranslations[region.name] || region.english || region.name) : region.name;
+        regBtn.addEventListener("click", () => {
+          if (!catalogSpace.matches) setCatalogOpen(false);
+          flyToRegion(region);
+        });
+        catalogItems.appendChild(regBtn);
+
+        // 如果是当前激活旋臂，展开其所属星体群
+        if (region === activeRegion) {
+          const groups = region.groups || [];
+          for (const group of groups) {
+            const grpBtn = document.createElement("button");
+            grpBtn.type = "button";
+            grpBtn.className = "catalog-group-btn";
+            if (group === activeGroup) grpBtn.setAttribute("aria-current", "true");
+            grpBtn.textContent = currentLanguage === "en" ? (nameTranslations[group.name] || group.english || group.name) : group.name;
+            grpBtn.addEventListener("click", () => {
+              if (!catalogSpace.matches) setCatalogOpen(false);
+              flyToGroup(group);
+            });
+            catalogItems.appendChild(grpBtn);
+
+            // 如果是当前激活星体群，展开其所属具体天体
+            if (group === activeGroup) {
+              const grpTargets = group.targets || [];
+              for (const tgt of grpTargets) {
+                const tgtBtn = document.createElement("button");
+                tgtBtn.type = "button";
+                tgtBtn.className = "catalog-star-btn";
+                if (tgt === activeStar) tgtBtn.setAttribute("aria-current", "true");
+                tgtBtn.textContent = currentLanguage === "en" ? (nameTranslations[tgt.name] || tgt.name) : tgt.name;
+                tgtBtn.addEventListener("click", () => {
+                  if (!catalogSpace.matches) setCatalogOpen(false);
+                  flyToTarget(tgt);
+                });
+                catalogItems.appendChild(tgtBtn);
+              }
+            }
+          }
+        }
       }
     }
-    targets.forEach((target, index) => {
-      catalogItems.children[index].setAttribute("aria-current", String(target === activeStar));
-    });
   }
 
   function updateMap() {
     const displayMap = hudVisible && showLabels;
-    mapOverlay.visible = displayMap && !activeRegion && !activeStar;
-    localOverlay.visible = displayMap && !!activeRegion && !activeStar && !flight;
+    mapOverlay.visible = displayMap && !activeRegion && !activeGroup && !activeStar;
+    localOverlay.visible = displayMap && (!!activeRegion || !!activeGroup) && !activeStar && !flight;
     routes.visible = displayMap && !!flight?.route;
-    viewport.dataset.level = activeStar ? "object" : activeRegion ? "cluster" : "galaxy";
+    viewport.dataset.level = activeStar ? "object" : activeGroup ? "group" : activeRegion ? "cluster" : "galaxy";
     viewport.setAttribute("aria-busy", String(!!flight));
-    const trail = [activeRegion?.name, activeStar?.solar ? "太阳系" : activeStar?.name].filter(Boolean);
-    const label = (flight?.route ? "航渡中 · " : "") +
-      (trail.length ? trail.join(" / ") : activeView === "core" ? "银心近景" : "银河全域");
+
+    const trail = [
+      activeRegion ? (currentLanguage === "en" ? nameTranslations[activeRegion.name] || activeRegion.name : activeRegion.name) : null,
+      activeGroup ? (currentLanguage === "en" ? nameTranslations[activeGroup.name] || activeGroup.name : activeGroup.name) : null,
+      activeStar ? (currentLanguage === "en" ? nameTranslations[activeStar.name] || activeStar.name : activeStar.name) : null,
+    ].filter(Boolean);
+    const label = (flight?.route ? t("flightNav") : "") +
+      (trail.length ? trail.join(" / ") : activeView === "core" ? t("coreView") : t("galaxyOverview"));
     if (mapCaption.textContent !== label) mapCaption.textContent = label;
-    mapBack.hidden = !activeRegion && !activeStar;
-    mapBack.textContent = activeStar && activeRegion ? "返回区域" : "返回全域";
+
+    mapBack.hidden = !activeRegion && !activeGroup && !activeStar;
+    mapBack.textContent = t("backUpper");
+    mapBack.title = t("backUpper") + " (Backspace)";
     openSolar.hidden = !activeStar?.solar || !!flight;
+    openSolar.textContent = t("solarEnter");
     solarShortcut.hidden = !openSolar.hidden;
-    solarButton.setAttribute("aria-pressed", String(activeRegion === solarRegion && !activeStar));
     if (!activeStar?.solar) statusMessage.hidden = true;
+
+    updateBreadcrumbs();
     updateCatalog();
     needsRender = true;
   }
 
   function flyToRegion(region, returning = false) {
+    clearPreview();
+    cancelFlight();
+    closeup.clear();
     const sameRegion = activeRegion === region;
     activeRegion = region;
+    activeGroup = null;
     activeStar = null;
     showAllObjects = false;
     localOverlay.position.copy(region.position);
@@ -535,25 +1005,64 @@ function startGalaxy() {
     if (catalogSpace.matches) profile.open = true;
   }
 
+  function flyToGroup(group, returning = false) {
+    clearPreview();
+    cancelFlight();
+    closeup.clear();
+    activeStar = null;
+    activeGroup = group;
+    activeRegion = regions.find(r => r.id === group.regionId || (r.groups && r.groups.includes(group))) || activeRegion;
+    showAllObjects = false;
+    localOverlay.position.copy(group.focus);
+    startFlight({
+      heading: heading + .22,
+      elevation: .38,
+      distance: (group.distance || 22) * Math.max(1, .85 / camera.aspect),
+      roll: -.08,
+      target: group.focus,
+    }, returning ? null : "cluster");
+    clearView();
+    updateMap();
+    if (catalogSpace.matches) profile.open = true;
+  }
+
   function flyToTarget(object) {
-    if (object.solar) activeRegion = solarRegion;
-    else if (!activeRegion?.targets.includes(object)) activeRegion = null;
+    clearPreview();
+    cancelFlight();
+    const parentGroup = stellarGroups.find(g => g.targets && g.targets.includes(object));
+    if (parentGroup) {
+      activeGroup = parentGroup;
+      activeRegion = regions.find(r => r.id === parentGroup.regionId || (r.groups && r.groups.includes(parentGroup))) || activeRegion;
+    } else if (object.solar) {
+      activeRegion = solarRegion;
+      activeGroup = stellarGroups.find(g => g.id === "group-local-bubble") || null;
+    } else {
+      activeRegion = regions.find(r => r.targets && r.targets.includes(object)) || null;
+      activeGroup = stellarGroups.find(g => g.targets && g.targets.includes(object)) || null;
+    }
     activeStar = object;
     showAllObjects = !object.solar;
     object.presentationAngle = heading + .34;
     closeup.setTarget(object);
     startFlight({
       heading: heading + .34, elevation: object.model === "black-hole" ? .29 : .24,
-      distance: (object.solar ? 10.8 : 8.6) * Math.max(1, 1.06 / camera.aspect),
+      distance: (object.solar ? 7.2 : 8.6) * Math.max(1, 1.06 / camera.aspect),
       roll: -.055, target: object.position,
-    }, "system", object.solar ? showSolarExplorer : null);
+    }, "system", null);
     clearView();
     updateMap();
+  }
+
+  function nearestAngle(current, destination) {
+    const change = destination - current;
+    return current + Math.atan2(Math.sin(change), Math.cos(change));
   }
 
   function startFlight(destination, route, onArrival = null) {
     window.galaxyAudio?.playTravelSound();
     const begin = { heading, elevation, distance, roll, target: target.clone() };
+    destination.heading = nearestAngle(begin.heading, destination.heading);
+    destination.elevation = nearestAngle(begin.elevation, destination.elevation);
     const gap = begin.target.distanceTo(destination.target);
     const crest = begin.target.clone().lerp(destination.target, .5);
     crest.y += route === "cluster" ? Math.min(14, 5 + gap * .09) : Math.min(3, gap * .18);
@@ -581,12 +1090,16 @@ function startGalaxy() {
   }
 
   function broadView() {
+    clearPreview();
+    cancelFlight();
+    closeup.clear();
     const view = views.tilt;
     activeView = "tilt";
     activeRegion = null;
+    activeGroup = null;
     activeStar = null;
     startFlight({
-      ...view, heading: heading + Math.atan2(Math.sin(view.heading - heading), Math.cos(view.heading - heading)),
+      ...view,
       distance: view.distance * Math.max(1, 1.26 / camera.aspect),
       target: new THREE.Vector3(...view.target),
     }, null);
@@ -595,12 +1108,15 @@ function startGalaxy() {
   }
 
   function selectView(name) {
+    clearPreview();
     cancelFlight();
+    closeup.clear();
     activeView = name;
     activeRegion = null;
+    activeGroup = null;
     activeStar = null;
     const view = views[name];
-    desired = { ...view, heading: heading + Math.atan2(Math.sin(view.heading - heading), Math.cos(view.heading - heading)) };
+    desired = { ...view, heading: nearestAngle(heading, view.heading), elevation: nearestAngle(elevation, view.elevation) };
     desired.distance *= Math.max(1, 1.26 / camera.aspect);
     targetGoal.set(...view.target);
     viewButtons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.view === name)));
@@ -621,13 +1137,16 @@ function startGalaxy() {
   }
   async function showSolarExplorer() {
     if (location.protocol === "file:") {
-      statusMessage.textContent = "请从项目根目录启动「银河系漫游模拟器.exe」，以加载内嵌太阳系。";
+      statusMessage.textContent = currentLanguage === "en"
+        ? "Please launch from '银河系漫游模拟器.exe' to load the embedded solar system."
+        : "请从项目根目录启动「银河系漫游模拟器.exe」，以加载内嵌太阳系。";
       statusMessage.hidden = false;
       return;
     }
     if (solarDialog.open) return;
     setPictureOpen(false);
     window.galaxyAudio?.closePanel(document);
+    document.body.classList.add("solar-active");
     solarDialog.showModal();
     solarError.hidden = true;
     solarFrame.hidden = true;
@@ -644,9 +1163,34 @@ function startGalaxy() {
       if (!controller.signal.aborted) solarError.hidden = false;
     }
   }
+
+  function closeSolarExplorer() {
+    if (!solarDialog.open) return;
+    solarDialog.close();
+    restoreSolarNavigation();
+  }
+
+  function restoreSolarNavigation() {
+    if (solarDialog.open || !document.body.classList.contains("solar-active")) return;
+    solarRequest?.abort();
+    solarRequest = null;
+    solarFrame.removeAttribute("src");
+    document.body.classList.remove("solar-active");
+    flyToTarget(sun);
+    mapBack.focus({ preventScroll: true });
+  }
+
   function goBack() {
-    if (activeStar && activeRegion) flyToRegion(activeRegion, true);
-    else if (activeStar || activeRegion) broadView();
+    if (activeStar) {
+      if (activeGroup) flyToGroup(activeGroup, true);
+      else if (activeRegion) flyToRegion(activeRegion, true);
+      else broadView();
+    } else if (activeGroup) {
+      if (activeRegion) flyToRegion(activeRegion, true);
+      else broadView();
+    } else if (activeRegion) {
+      broadView();
+    }
   }
   window.galaxyScene = {
     enterGalaxyView: () => selectView("tilt"),
@@ -676,6 +1220,104 @@ function startGalaxy() {
     window.galaxyAudio?.closePanel(document);
     helpDialog.showModal();
   });
+  if (aboutToggle && aboutDialog) {
+    aboutToggle.addEventListener("click", () => {
+      setPictureOpen(false);
+      window.galaxyAudio?.closePanel(document);
+      aboutDialog.showModal();
+    });
+  }
+  if (closeAbout && aboutDialog) {
+    closeAbout.addEventListener("click", () => aboutDialog.close());
+  }
+  if (languageToggle) {
+    languageToggle.addEventListener("click", () => {
+      setLanguage(currentLanguage === "zh" ? "en" : "zh");
+    });
+  }
+
+  function setLanguage(lang) {
+    currentLanguage = lang;
+    window.galaxyLang = lang;
+    try { localStorage.setItem("galaxy_lang", lang); } catch {}
+    document.documentElement.lang = lang === "en" ? "en" : "zh-CN";
+
+    if (languageToggle) languageToggle.textContent = t("langToggleText");
+    if (aboutToggle) aboutToggle.textContent = t("about");
+    const helpBtn = document.querySelector("#help-toggle");
+    if (helpBtn) helpBtn.title = t("help");
+    if (hudToggle) hudToggle.textContent = t("hideUI");
+    const restoreBtn = document.querySelector("#hud-restore");
+    if (restoreBtn) restoreBtn.textContent = t("showUI");
+    if (fullscreenLabel) {
+      fullscreenLabel.textContent = fullscreenToggle.getAttribute("aria-pressed") === "true" ? t("exitFullscreen") : t("enterFullscreen");
+    }
+    const exitLbl = document.querySelector(".exit-label");
+    if (exitLbl) exitLbl.textContent = t("exitApp");
+    const brandH1 = document.querySelector(".brand h1");
+    if (brandH1) brandH1.textContent = t("appTitle");
+    if (catalogToggle) catalogToggle.textContent = t("catalogBtn");
+    if (regionTab) regionTab.textContent = t("regionTab");
+    if (objectsTab) objectsTab.textContent = t("objectsTab");
+    if (openSolar) openSolar.textContent = t("solarEnter");
+    const solarBoxTitle = document.querySelector("#dossier-open-solar strong");
+    if (solarBoxTitle) solarBoxTitle.textContent = t("solarEnter");
+    const solarBoxSub = document.querySelector("#dossier-open-solar small");
+    if (solarBoxSub) solarBoxSub.textContent = t("solarEnterSub");
+
+    const tiltB = document.querySelector('.view-tools [data-view="tilt"]');
+    if (tiltB) tiltB.textContent = t("viewTilt");
+    const topB = document.querySelector('.view-tools [data-view="top"]');
+    if (topB) topB.textContent = t("viewTop");
+    const edgeB = document.querySelector('.view-tools [data-view="edge"]');
+    if (edgeB) edgeB.textContent = t("viewEdge");
+    const coreB = document.querySelector('.view-tools [data-view="core"]');
+    if (coreB) coreB.textContent = t("viewCore");
+
+    if (mapToggle) mapToggle.textContent = t("mapLabels");
+    if (solarShortcut) solarShortcut.textContent = t("solarGo");
+    if (pictureToggle) pictureToggle.textContent = t("picture");
+    const audioBtn = document.querySelector("#audioButton");
+    if (audioBtn) audioBtn.textContent = t("sound");
+
+    // 关于弹窗双语
+    const aboutTitleEl = document.querySelector("#about-title");
+    if (aboutTitleEl) aboutTitleEl.textContent = lang === "en" ? "About Milky Way Explorer" : "关于银河系漫游模拟器";
+    const aboutEyebrowEl = document.querySelector("#about-eyebrow");
+    if (aboutEyebrowEl) aboutEyebrowEl.textContent = lang === "en" ? "ABOUT / Milky Way Explorer" : "ABOUT / 关于";
+    const aboutVerEl = document.querySelector("#about-ver-label");
+    if (aboutVerEl) aboutVerEl.textContent = lang === "en" ? "Version: " : "版本：";
+    const aboutDateEl = document.querySelector("#about-date-label");
+    if (aboutDateEl) aboutDateEl.textContent = lang === "en" ? "Release Date: " : "发布日期：";
+    const aboutAuthorEl = document.querySelector("#about-author-label");
+    if (aboutAuthorEl) aboutAuthorEl.textContent = lang === "en" ? "Author: " : "作者：";
+    const aboutQrCapEl = document.querySelector("#about-qr-caption");
+    if (aboutQrCapEl) aboutQrCapEl.textContent = lang === "en" ? "Scan QR code to view Rainy Yang's Zhihu ZhiLink" : "扫描二维码查看 Rainy Yang 的知乎 ZhiLink";
+    const aboutEmailEl = document.querySelector("#about-email-label");
+    if (aboutEmailEl) aboutEmailEl.textContent = lang === "en" ? "Email: " : "邮箱：";
+
+    // 航图空间三维标签
+    for (const r of regions) {
+      if (r.marker) r.marker.textContent = lang === "en" ? (nameTranslations[r.name] || r.english || r.name) : r.name;
+    }
+    for (const g of stellarGroups) {
+      if (g.marker) g.marker.textContent = lang === "en" ? (nameTranslations[g.name] || g.english || g.name) : g.name;
+    }
+    for (const o of allCelestialTargets) {
+      if (o.marker) {
+        o.marker.textContent = lang === "en" ? (nameTranslations[o.name] || o.english || o.name) : o.name;
+        o.marker.title = lang === "en" ? (o.typeEn || o.type) : o.type;
+      }
+    }
+    if (galaxyLabel?.marker) {
+      galaxyLabel.marker.textContent = lang === "en" ? "Milky Way Galaxy" : "银河系";
+    }
+
+    labelBounds.clear();
+    catalogTargets = null;
+    updateMap();
+  }
+
   function setPictureOpen(open, restoreFocus = false) {
     if (open) window.galaxyAudio?.closePanel(document);
     pictureSettings.hidden = !open;
@@ -705,19 +1347,20 @@ function startGalaxy() {
     fullscreenToggle.hidden = false;
     exitApp.hidden = false;
     const showFullscreen = active => {
-      fullscreenLabel.textContent = active ? "退出全屏" : "进入全屏";
+      fullscreenLabel.textContent = active ? t("exitFullscreen") : t("enterFullscreen");
       fullscreenToggle.setAttribute("aria-pressed", String(active));
     };
     showFullscreen(true);
     fullscreenToggle.addEventListener("click", () => desktopBridge.postMessage("galaxy:toggleFullscreen"));
-    exitApp.addEventListener("click", () => desktopBridge.postMessage("galaxy:exit"));
+    document.querySelector("#solar-fullscreen").addEventListener("click", () => desktopBridge.postMessage("galaxy:toggleFullscreen"));
+    document.querySelector("#solar-exit").addEventListener("click", () => desktopBridge.postMessage("galaxy:exit"));
     desktopBridge.addEventListener("message", event => {
       if (event.data === "galaxy:fullscreen:on" || event.data === "galaxy:fullscreen:off") {
         showFullscreen(event.data === "galaxy:fullscreen:on");
       }
     });
   }
-  solarButton.addEventListener("click", focusOnSolarLocation);
+
   mapBack.addEventListener("click", goBack);
   mapToggle.addEventListener("click", () => {
     showLabels = !showLabels;
@@ -726,18 +1369,17 @@ function startGalaxy() {
   });
   solarShortcut.addEventListener("click", transitionToSolarSystem);
   openSolar.addEventListener("click", showSolarExplorer);
-  document.querySelector("#close-solar").addEventListener("click", () => solarDialog.close());
-  solarDialog.addEventListener("close", () => {
-    solarRequest?.abort();
-    solarFrame.removeAttribute("src");
-    flyToRegion(solarRegion, true);
-    mapBack.focus({ preventScroll: true });
-  });
+  const dossierOpenSolar = document.querySelector("#dossier-open-solar");
+  if (dossierOpenSolar) {
+    dossierOpenSolar.addEventListener("click", showSolarExplorer);
+  }
+  document.querySelector("#close-solar").addEventListener("click", closeSolarExplorer);
+  solarDialog.addEventListener("close", restoreSolarNavigation);
 
   function orbit(dx, dy) {
     cancelFlight();
     desired.heading -= dx * .005;
-    desired.elevation = THREE.MathUtils.clamp(desired.elevation + dy * .0042, -1.54, 1.54);
+    desired.elevation += dy * .0042;
   }
   function pan(dx, dy) {
     cancelFlight();
@@ -745,13 +1387,16 @@ function startGalaxy() {
     panUp.setFromMatrixColumn(camera.matrixWorld, 1);
     const scale = 2 * distance * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / height;
     targetGoal.addScaledVector(panRight, -dx * scale).addScaledVector(panUp, dy * scale);
-    const center = activeStar?.position ?? activeRegion?.position;
-    if (center) targetGoal.sub(center).clampLength(0, activeStar ? 6 : 22).add(center);
+    const center = activeStar?.position ?? activeGroup?.focus ?? activeRegion?.position;
+    if (center) {
+      targetGoal.sub(center).clampLength(0, activeStar ? 6 : 22).add(center);
+    }
   }
   function zoom(amount) {
     cancelFlight();
-    const minimum = activeStar ? (activeStar.solar ? 2.1 : 4.5) : activeRegion ? 13 : 12;
+    const minimum = activeStar ? (activeStar.solar ? 2.1 : 4.5) : activeGroup ? 8 : activeRegion ? 13 : 12;
     const maximum = activeStar ? Math.max(28, 17 / camera.aspect)
+      : activeGroup ? Math.max(65, 42 / camera.aspect)
       : activeRegion ? Math.max(115, 52 / camera.aspect) : Math.max(680, 430 / camera.aspect);
     desired.distance = THREE.MathUtils.clamp(desired.distance * Math.exp(amount), minimum, maximum);
   }
@@ -760,13 +1405,18 @@ function startGalaxy() {
   function pointerPosition(event) {
     return new THREE.Vector2(event.clientX, event.clientY);
   }
+  function updatePointerState() {
+    const hasPan = [...pointers.values()].some(p => p.pan && p.dragging);
+    viewport.classList.toggle("is-panning", hasPan);
+  }
   viewport.addEventListener("contextmenu", event => event.preventDefault());
   viewport.addEventListener("pointerdown", event => {
     if (event.button > 2) return;
-    const panorama = !activeRegion && !activeStar;
-    const pan = !event.altKey && (panorama || event.button !== 0 || event.shiftKey);
-    pointers.set(event.pointerId, { point: pointerPosition(event), pan, dragging: false });
-    if (!event.target.closest(".map-marker")) {
+    const panorama = !activeRegion && !activeGroup && !activeStar;
+    const isPan = event.button === 1 || (event.button === 0 && (panorama || event.shiftKey));
+    const isMarker = Boolean(event.target.closest(".map-marker, .leader-dot"));
+    pointers.set(event.pointerId, { point: pointerPosition(event), pan: isPan, dragging: false, onMarker: isMarker });
+    if (!isMarker) {
       viewport.focus({ preventScroll: true });
       viewport.setPointerCapture(event.pointerId);
     }
@@ -780,10 +1430,12 @@ function startGalaxy() {
     const other = [...pointers.values()].find(entry => entry !== pointer);
     // Keep label clicks intact until pointer motion establishes a drag.
     if (!pointer.dragging) {
-      if (!other && dx * dx + dy * dy < 16) return;
+      const threshold = pointer.onMarker ? 36 : 16;
+      if (!other && dx * dx + dy * dy < threshold) return;
       pointer.dragging = true;
       viewport.setPointerCapture(event.pointerId);
       viewport.focus({ preventScroll: true });
+      updatePointerState();
     }
     if (other) {
       const ratio = Math.max(1, pointer.point.distanceTo(other.point)) / Math.max(1, next.distanceTo(other.point));
@@ -798,10 +1450,16 @@ function startGalaxy() {
     clearView();
   });
   for (const type of ["pointerup", "pointercancel"]) {
-    window.addEventListener(type, event => pointers.delete(event.pointerId));
+    window.addEventListener(type, event => {
+      pointers.delete(event.pointerId);
+      updatePointerState();
+    });
   }
   viewport.addEventListener("lostpointercapture", event => {
-    if (event.target === viewport) pointers.delete(event.pointerId);
+    if (event.target === viewport) {
+      pointers.delete(event.pointerId);
+      updatePointerState();
+    }
   });
   viewport.addEventListener("wheel", event => {
     event.preventDefault();
@@ -824,7 +1482,13 @@ function startGalaxy() {
     clearView();
   });
   window.addEventListener("keydown", event => {
-    if (solarDialog.open || helpDialog.open || observationDialog.open || event.defaultPrevented) return;
+    if (solarDialog.open || event.defaultPrevented) return;
+    if (aboutDialog?.open && event.key === "Escape") {
+      event.preventDefault();
+      aboutDialog.close();
+      return;
+    }
+    if (helpDialog.open || observationDialog.open) return;
     if (event.key === "Escape" && window.galaxyAudio?.closePanel(document, true)) {
       event.preventDefault();
       return;
@@ -840,10 +1504,16 @@ function startGalaxy() {
       setHudVisible(!hudVisible);
       return;
     }
-    if (event.key !== "Escape" || (!activeRegion && !activeStar)) return;
-    goBack();
-    if (mapBack.hidden) mapToggle.focus();
-    else mapBack.focus({ preventScroll: true });
+    // 需求 4：快捷键 Backspace, B, Escape 随时返回上一级视野（隐藏界面 HUD 时亦生效）
+    const isBackKey = (event.key === "Backspace" || event.key.toLowerCase() === "b" || event.key === "Escape") &&
+      !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey &&
+      !event.target.closest("input, select, textarea, [contenteditable]");
+    if (isBackKey && (activeStar || activeGroup || activeRegion)) {
+      event.preventDefault();
+      goBack();
+      if (!mapBack.hidden) mapBack.focus({ preventScroll: true });
+      return;
+    }
   });
 
   function resize() {
@@ -887,6 +1557,7 @@ function startGalaxy() {
   canvasSize.observe(renderer.domElement, { box: observesPhysicalSize ? "device-pixel-content-box" : "content-box" });
   const labelLayout = new ResizeObserver(() => { needsRender = true; });
   for (const element of labelObstacles) labelLayout.observe(element);
+  setLanguage(currentLanguage);
   updateMap();
   resize();
   distance = desired.distance;
@@ -894,80 +1565,149 @@ function startGalaxy() {
 
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let previousFrame = performance.now();
-  let volumeWasMoving = false;
   function labelDistanceScale() {
     return Math.max(1, 1.10 / camera.aspect);
   }
 
-  function placeLabel({ marker, position }, opacity, occupied) {
+  function placeLabel(item, opacity, occupied) {
+    const { marker, position, leaderLine, leaderDot } = item;
     if (opacity <= .045) {
       marker.hidden = true;
+      if (leaderLine) leaderLine.style.display = "none";
+      if (leaderDot) leaderDot.style.display = "none";
       return;
     }
     projected.copy(position).project(camera);
     if (Math.abs(projected.x) > 1 || Math.abs(projected.y) > 1 || Math.abs(projected.z) >= 1) {
       marker.hidden = true;
+      if (leaderLine) leaderLine.style.display = "none";
+      if (leaderDot) leaderDot.style.display = "none";
       return;
     }
-    const left = Math.round((projected.x + 1) * width * displayPixelRatio / 2) / displayPixelRatio;
-    const top = Math.round((1 - projected.y) * height * displayPixelRatio / 2) / displayPixelRatio;
+    const anchorX = Math.round((projected.x + 1) * width * displayPixelRatio / 2) / displayPixelRatio;
+    const anchorY = Math.round((1 - projected.y) * height * displayPixelRatio / 2) / displayPixelRatio;
+
     if (!labelBounds.has(marker)) {
       marker.hidden = false;
       labelBounds.set(marker, { width: marker.offsetWidth, height: marker.offsetHeight });
     }
     const size = labelBounds.get(marker);
-    const x = left - (marker === galaxyLabel.marker ? size.width / 2 : 10);
-    const y = top - size.height / 2;
-    const box = { x, y, right: x + size.width, bottom: y + size.height };
-    marker.hidden = x < 6 || y < 6 || box.right > width - 6 || box.bottom > height - 6 ||
-      occupied.some(other => x < other.right + 8 && box.right > other.x - 8 &&
-        y < other.bottom + 8 && box.bottom > other.y - 8);
-    if (marker.hidden) return;
-    marker.style.left = `${left}px`;
-    marker.style.top = `${top}px`;
+    const isGalaxy = (marker === galaxyLabel.marker);
+
+    let btnLeft, btnTop, lineEndX, lineEndY;
+    if (isGalaxy) {
+      btnLeft = anchorX - size.width / 2;
+      btnTop = anchorY - size.height / 2;
+    } else {
+      const preferred = anchorX < width * .52 ? 1 : -1;
+      const offsets = [[preferred,0],[-preferred,0],[preferred,-25],[preferred,25],
+        [-preferred,-25],[-preferred,25],[preferred,-48],[preferred,48]];
+      for (const [side, dy] of offsets) {
+        const x = anchorX + (side === 1 ? 28 : -size.width - 28);
+        const y = anchorY - size.height / 2 + dy;
+        const right = x + size.width, bottom = y + size.height;
+        if (x < 6 || right > width - 6 || y < 6 || bottom > height - 6 ||
+            occupied.some(box => x < box.right + 6 && right > box.x - 6 &&
+              y < box.bottom + 6 && bottom > box.y - 6)) continue;
+        btnLeft = x;
+        btnTop = y;
+        break;
+      }
+      if (btnLeft === undefined) {
+        hideLabel(item);
+        return;
+      }
+
+      lineEndX = (btnLeft > anchorX) ? btnLeft : btnLeft + size.width;
+      lineEndY = btnTop + size.height / 2;
+    }
+
+    const box = { x: btnLeft, y: btnTop, right: btnLeft + size.width, bottom: btnTop + size.height };
+    marker.hidden = box.x < 4 || box.y < 4 || box.right > width - 4 || box.bottom > height - 4 ||
+      occupied.some(other => box.x < other.right + 6 && box.right > other.x - 6 &&
+        box.y < other.bottom + 6 && box.bottom > other.y - 6);
+
+    if (marker.hidden) {
+      if (leaderLine) leaderLine.style.display = "none";
+      if (leaderDot) leaderDot.style.display = "none";
+      return;
+    }
+
+    marker.style.left = `${btnLeft}px`;
+    marker.style.top = `${btnTop}px`;
     marker.style.opacity = opacity.toFixed(3);
     marker.classList.toggle("label-fading", opacity < .30);
     marker.tabIndex = opacity < .30 ? -1 : 0;
     occupied.push(box);
+
+    if (!isGalaxy && leaderLine && leaderDot) {
+      leaderLine.setAttribute("x1", anchorX);
+      leaderLine.setAttribute("y1", anchorY);
+      leaderLine.setAttribute("x2", lineEndX);
+      leaderLine.setAttribute("y2", lineEndY);
+      leaderLine.style.opacity = opacity.toFixed(3);
+      leaderLine.style.display = "";
+
+      leaderDot.setAttribute("cx", anchorX);
+      leaderDot.setAttribute("cy", anchorY);
+      leaderDot.style.opacity = opacity.toFixed(3);
+      leaderDot.style.display = "";
+    } else if (leaderLine && leaderDot) {
+      leaderLine.style.display = "none";
+      leaderDot.style.display = "none";
+    }
+  }
+
+  function hideLabel(item) {
+    item.marker.hidden = true;
+    if (item.leaderLine) item.leaderLine.style.display = "none";
+    if (item.leaderDot) item.leaderDot.style.display = "none";
   }
 
   function renderLabels(apparentDistance) {
+    const overview = !activeRegion && !activeGroup;
+    const allLabels = [galaxyLabel, ...regions, ...stellarGroups, ...localLabels];
     if (!hudVisible || !showLabels || activeStar) {
-      for (const item of [galaxyLabel, ...regions, ...localLabels]) item.marker.hidden = true;
+      allLabels.forEach(hideLabel);
       return;
     }
-    const viewportRect = viewport.getBoundingClientRect();
+    const rect = viewport.getBoundingClientRect();
     const occupied = labelObstacles.flatMap(element => {
-      const rect = element.getBoundingClientRect();
-      return rect.width && rect.height ? [{
-        x: rect.left - viewportRect.left, y: rect.top - viewportRect.top,
-        right: rect.right - viewportRect.left, bottom: rect.bottom - viewportRect.top,
-      }] : [];
+      const bounds = element.getBoundingClientRect();
+      return bounds.width && bounds.height ? [{x: bounds.left - rect.left, y: bounds.top - rect.top,
+        right: bounds.right - rect.left, bottom: bounds.bottom - rect.top}] : [];
     });
     const smooth = THREE.MathUtils.smoothstep;
-    const galaxyOpacity = smooth(apparentDistance, 178, 244);
-    const regionOpacity = (1 - smooth(apparentDistance, 156, 254)) * smooth(apparentDistance, 52, 117);
-    placeLabel(galaxyLabel, galaxyOpacity, occupied);
-
-    // A nearer, readable label wins when the two levels cross at the same point.
-    if (regionOpacity >= .50) {
-      for (const region of regions) placeLabel(region, regionOpacity, occupied);
+    const seen = new Set();
+    const place = (item, opacity) => {
+      seen.add(item);
+      placeLabel(item, opacity, occupied);
+    };
+    if (overview) {
+      place(galaxyLabel, smooth(apparentDistance, 178, 244));
+      const opacity = (1 - smooth(apparentDistance, 156, 254)) * smooth(apparentDistance, 52, 117);
+      for (const region of regions) place(region, opacity);
+    } else if (!activeGroup) {
+      const opacity = 1 - smooth(apparentDistance, 42, 83);
+      for (const group of activeRegion.groups) place(group, opacity);
     }
+    const eligible = activeGroup?.targets ?? (overview ? localLabels : []);
     const scale = labelDistanceScale();
     const limit = width < 820 ? 3 : 5;
-    let visibleTargets = 0;
+    let visible = 0;
     for (const object of localLabels) {
+      if (!eligible.includes(object) || visible >= limit) continue;
+      if (overview && ["proxima", "sirius_b"].includes(object.id)) continue;
       const [near, far] = labelBands[labelPriority(object) - 1];
       const range = Math.max(apparentDistance, camera.position.distanceTo(object.position) / scale);
-      const eligible = visibleTargets < limit && (!activeRegion || activeRegion.targets.includes(object));
-      placeLabel(object, eligible ? 1 - smooth(range, near, far) : 0, occupied);
-      if (!object.marker.hidden) visibleTargets++;
+      place(object, 1 - smooth(range, near, far));
+      if (!object.marker.hidden) visible++;
     }
-    if (regionOpacity < .50) {
-      for (const region of regions) placeLabel(region, regionOpacity, occupied);
-    }
+    for (const item of allLabels) if (!seen.has(item)) hideLabel(item);
   }
+
   let firstFrame = true;
+  let volumeWasMoving = false;
   renderer.setAnimationLoop(now => {
     // Pixels can change when moving between monitors even if the CSS dimensions stay fixed.
     if ((window.devicePixelRatio || 1) !== displayPixelRatio) resize();
@@ -979,7 +1719,7 @@ function startGalaxy() {
       || Math.abs(distance - desired.distance) > .005
       || target.distanceToSquared(targetGoal) > .000025;
     const volumeMoving = !reducedMotion.matches && (moving || !!flight);
-    const animateObject = ["star", "giant", "black-hole", "pulsar"].includes(activeStar?.model) &&
+    const animateObject = ["star", "giant", "hypergiant", "black-hole", "pulsar", "neutron-star", "white-dwarf"].includes(activeStar?.model) &&
       !reducedMotion.matches && !observationDialog.open;
     if (solarDialog.open || (!moving && !needsRender && !flight && !animateObject && volumeMoving === volumeWasMoving)) return;
     volumeWasMoving = volumeMoving;
@@ -1006,22 +1746,29 @@ function startGalaxy() {
       roll = mix(roll, desired.roll, damping);
       target.lerp(targetGoal, damping);
     }
-    const horizontal = distance * Math.cos(elevation);
-    camera.position.set(horizontal * Math.sin(heading), distance * Math.sin(elevation), horizontal * Math.cos(heading));
+    const sinHeading = Math.sin(heading);
+    const cosHeading = Math.cos(heading);
+    const sinElevation = Math.sin(elevation);
+    const cosElevation = Math.cos(elevation);
+    const horizontal = distance * cosElevation;
+    camera.position.set(horizontal * sinHeading, distance * sinElevation, horizontal * cosHeading);
     camera.position.add(target);
-    camera.up.copy(worldUp);
+    // Use the elevation tangent so the camera keeps a continuous up vector across both poles.
+    camera.up.set(-sinElevation * sinHeading, cosElevation, -sinElevation * cosHeading);
     camera.lookAt(target);
     camera.rotateZ(roll);
     camera.updateMatrixWorld();
     sky.position.copy(camera.position);
     const apparentDistance = distance / labelDistanceScale();
     const leavingSystem = !!flight && closeup.group.visible;
+    const inTargetView = !!activeStar && !flight;
     const nearSystem = activeStar || leavingSystem ? 1 - THREE.MathUtils.smoothstep(apparentDistance, 13, 40) : 0;
     const galaxyOpacity = 1 - nearSystem * .87;
     for (const layer of galaxy.children) layer.material.uniforms.layerOpacity.value = galaxyOpacity;
     volume.mesh.visible = nearSystem < .97;
     volume.update(galaxyOpacity ** 1.7, volumeMoving, gl.drawingBufferWidth * gl.drawingBufferHeight);
-    closeup.group.visible = nearSystem > .60;
+    // 修复拉远消失 BUG：在天体特写视景中时始终保持可见，允许从宏观距离完整观察恒星与行星系统
+    closeup.group.visible = inTargetView || nearSystem > .15;
     if (closeup.group.visible) closeup.update(camera, reducedMotion.matches ? 0 : now / 1000, gl.drawingBufferHeight);
     renderLabels(apparentDistance);
     for (const region of regions) {

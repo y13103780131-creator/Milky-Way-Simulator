@@ -26,23 +26,29 @@
   <header class="app-header" id="app-header">
     <div class="brand"><img class="brand-mark" src="app.ico" width="30" height="30" alt=""><h1>银河系漫游模拟器</h1></div>
     <div class="view-location" aria-label="航图位置">
-      <button id="map-back" type="button" hidden>返回全域</button>
-      <p id="map-caption" aria-live="polite">银河全域</p>
+      <button id="map-back" type="button" hidden><span id="map-back-text">返回上一级视野</span><span class="key-hint" aria-hidden="true"> · Backspace</span></button>
+      <nav id="map-breadcrumbs" class="breadcrumbs" aria-label="当前视野层级"></nav>
+      <p id="map-caption" aria-live="polite" hidden>银河全域</p>
     </div>
     <div class="header-actions">
+      <button id="language-toggle" class="hud-toggle" type="button" aria-label="切换语言">EN / 中文</button>
+      <button id="about-toggle" class="hud-toggle" type="button">关于</button>
       <button id="help-toggle" class="circle" type="button" aria-label="操作说明" title="操作说明">?</button>
       <button id="hud-toggle" class="hud-toggle" type="button" aria-keyshortcuts="H" title="隐藏界面 (H)">隐藏界面</button>
-      <button id="fullscreen-toggle" class="hud-toggle" type="button" title="切换全屏 (F11)" aria-keyshortcuts="F11" hidden><span id="fullscreen-label">进入全屏</span><span class="key-hint" aria-hidden="true"> · F11</span></button>
-      <button id="exit-app" class="hud-toggle desktop-exit" type="button" aria-label="退出程序" title="退出程序" hidden><span aria-hidden="true">⏻</span><span class="exit-label">退出程序</span></button>
+      <button id="fullscreen-toggle" class="hud-toggle" type="button" title="切换全屏 (F11)" aria-keyshortcuts="F11"><span id="fullscreen-label">全屏</span><span class="key-hint" aria-hidden="true"> · F11</span></button>
+      <button id="exit-app" class="hud-toggle desktop-exit" type="button" aria-label="退出程序" title="退出程序"><span aria-hidden="true">⏻</span><span class="exit-label">退出程序</span></button>
     </div>
   </header>
-  <main id="viewport" aria-label="银河系三维场景" tabindex="0"></main>
+  <main id="viewport" aria-label="银河系三维场景" tabindex="0">
+    <svg id="leader-lines" class="leader-lines" aria-hidden="true"></svg>
+
+  </main>
   <div class="catalog-dock">
     <button id="catalog-toggle" class="panel-toggle" type="button" aria-controls="catalog" aria-expanded="false">探索目录</button>
     <aside id="catalog" class="panel" aria-labelledby="catalog-title" hidden>
       <div class="catalog-tabs">
         <button id="region-tab" type="button" aria-pressed="true">银河区域</button>
-        <button id="objects-tab" type="button" aria-pressed="false">知名天体</button>
+        <button id="objects-tab" type="button" aria-pressed="false">天体</button>
       </div>
       <h2 id="catalog-title">银河区域</h2>
       <nav id="catalog-items" aria-label="探索目标"></nav>
@@ -52,17 +58,27 @@
     <h2 id="target-title">银河系</h2>
     <div id="target-english" class="english" lang="en">MILKY WAY</div>
     <details class="profile-info">
-      <summary id="target-info-label">区域资料</summary>
+      <summary id="target-info-label" class="profile-summary"><span class="profile-label-text">全域图文资料</span><span class="expand-hint">点击查看详细介绍 ▾</span></summary>
       <p id="target-summary">沿航图可抵近银心和银河旋臂。</p>
       <div id="target-dossier" hidden>
+        <div id="solar-entry-box" class="solar-entry-box" hidden>
+          <button id="dossier-open-solar" class="solar-entry-btn" type="button" title="切入内嵌太阳系漫游模拟器">
+            <span class="solar-entry-icon">🪐</span>
+            <span class="solar-entry-text">
+              <strong>进入太阳系</strong>
+              <small>探索八大行星、卫星与公转轨道</small>
+            </span>
+            <span class="solar-entry-arrow" aria-hidden="true">➔</span>
+          </button>
+        </div>
         <dl id="target-facts"></dl>
         <figure>
           <button id="enlarge-observation" type="button" aria-label="查看大图"><img id="target-photo" alt=""></button>
           <figcaption id="target-credit"></figcaption>
         </figure>
-        <h3>特写中可以看到什么</h3>
+        <h3 id="target-observe-title">结构与观测要点</h3>
         <p id="target-observe"></p>
-        <p class="model-note">特写为按观测特征制作的艺术化模型，尺寸和亮度经过调整。</p>
+        <p id="model-note" class="model-note">特写为按观测特征制作的艺术化模型，尺寸和亮度经过调整。</p>
       </div>
     </details>
   </aside>
@@ -75,9 +91,8 @@
     </nav>
     <div class="map-tools">
       <button id="map-toggle" class="layer-btn" type="button" aria-label="显示航图标签" title="显示或隐藏航图标签和辅助线" aria-pressed="true">标签</button>
-      <button id="solar-location" class="layer-btn" type="button" aria-pressed="false">太阳位置</button>
-      <button id="solar-shortcut" class="layer-btn" type="button">前往太阳系</button>
-      <button id="open-solar" type="button" hidden>打开太阳系模拟器</button>
+      <button id="solar-shortcut" class="layer-btn" type="button">前往太阳</button>
+      <button id="open-solar" class="layer-btn solar-accent-btn" type="button" title="切入内嵌太阳系漫游模拟器" hidden>进入太阳系</button>
     </div>
     <div class="quality-tools">
       <output id="render-size" title="实际渲染分辨率" aria-live="off"></output>
@@ -128,16 +143,27 @@
     <form method="dialog">
       <div class="help-heading"><h2 id="help-title">操作说明</h2><button aria-label="关闭操作说明">×</button></div>
       <dl>
-        <dt>鼠标</dt><dd>银河全域左键拖动平移，按住 Alt 拖动旋转。进入区域或天体后左键拖动旋转。右键拖动平移，滚轮缩放。</dd>
-        <dt>触屏</dt><dd>银河全域单指平移，区域和天体内单指旋转。双指缩放或平移。</dd>
-        <dt>键盘</dt><dd>聚焦画面后，方向键旋转，+ / − 缩放，Home 回到开场视角。Esc 返回上一级，H 隐藏或恢复界面，F11 切换全屏。</dd>
+        <dt id="help-mouse-dt">鼠标</dt><dd id="help-mouse-dd">左键拖动可在水平和垂直方向 360° 旋转观察。右键拖动上下左右平移。中键或按住 Shift 加左键亦可平移。滚轮缩放。</dd>
+        <dt id="help-touch-dt">触屏</dt><dd id="help-touch-dd">单指拖动 360° 旋转，双指捏合缩放或双指拖动平移。</dd>
+        <dt id="help-key-dt">键盘</dt><dd id="help-key-dd">聚焦画面后，方向键旋转，+ / − 缩放，Home 回到开场视角。Backspace / B / Esc 随时返回上一级视野（隐藏界面时亦生效），H 隐藏或恢复界面，F11 切换全屏。</dd>
       </dl>
     </form>
   </dialog>
+  <dialog id="about-dialog" class="modal about-dialog" aria-labelledby="about-title">
+    <div class="about-card">
+      <div class="help-heading"><h2 id="about-title">关于银河系漫游模拟器</h2><button type="button" id="close-about" aria-label="关闭">×</button></div>
+      <div class="eyebrow" id="about-eyebrow">ABOUT / 关于</div>
+      <p class="about-meta">
+        <strong id="about-ver-label">版本：</strong> <span id="about-version">V1.7.0</span><br>
+        <strong id="about-date-label">发布日期：</strong> <span>2026年11月23日</span><br>
+        <strong id="about-author-label">作者：</strong> <span>Rainy Yang</span>
+      </p>
+    </div>
+  </dialog>
   <dialog id="solar-explorer" aria-label="太阳系漫游模拟器">
     <div class="solar-bar">
-      <button type="button" id="close-solar" autofocus>返回猎户支臂</button>
-      <span>银河航图 / 猎户支臂 / 太阳系</span>
+      <button type="button" id="close-solar" autofocus>返回银河航图 (太阳特写)</button>
+      <div class="solar-actions"><button id="solar-fullscreen" type="button">切换全屏</button><button id="solar-exit" type="button">退出程序</button></div>
     </div>
     <p id="solar-load-error" hidden>太阳系资源无法加载。请检查银河航图目录中是否包含完整的 solar 文件夹。</p>
     <iframe title="太阳系漫游模拟器" allow="autoplay; fullscreen"></iframe>
@@ -146,5 +172,17 @@
     <form method="dialog"><button>关闭大图</button></form>
     <figure><img id="observation-photo" alt=""><figcaption id="observation-credit"></figcaption></figure>
   </dialog>
+  <script>
+    (function() {
+      function triggerAppExit() {
+        if (window.chrome && window.chrome.webview) {
+          window.chrome.webview.postMessage("galaxy:exit");
+        } else {
+          window.close();
+        }
+      }
+      document.querySelector("#exit-app")?.addEventListener("click", triggerAppExit);
+    })();
+  </script>
 </body>
 </html>
