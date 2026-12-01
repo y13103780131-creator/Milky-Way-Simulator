@@ -58,10 +58,19 @@
       <nav id="catalog-items" aria-label="探索目标"></nav>
     </aside>
   </div>
+  <button id="dossier-restore" class="panel-toggle dossier-restore" type="button" hidden>档案</button>
   <aside id="target-panel" class="panel details" aria-labelledby="target-title">
+    <button id="dossier-close" class="dossier-close" type="button" aria-label="收起档案面板" title="收起档案面板">×</button>
     <h2 id="target-title">银河系</h2>
     <div id="target-english" class="english" lang="en">MILKY WAY</div>
-    <details class="profile-info" open>
+    <div id="target-fly-box" class="target-fly-box" hidden>
+      <button id="dossier-fly-target" class="target-fly-btn" type="button">
+        <span id="dossier-fly-label">飞往该天体</span>
+        <span class="target-fly-arrow" aria-hidden="true">↗</span>
+      </button>
+      <p id="target-fly-hint" class="target-fly-hint">提示：双击或再次点击航图标签也可直接飞往</p>
+    </div>
+    <details class="profile-info">
       <summary id="target-info-label" class="profile-summary"><span class="profile-label-text">全域图文资料</span><span class="expand-hint">点击查看详细介绍 ▾</span></summary>
       <p id="target-summary">沿航图可抵近银心和银河旋臂。</p>
       <div id="target-dossier" hidden>

@@ -89,6 +89,13 @@ const i18n = {
     modelNoteRegion: "全景与区域图像来源于空间望远镜与天文学家巡天测绘整合成果。",
     langToggleText: "EN / 中文",
     galaxyOverviewTitle: "银河系全景",
+    flyToTarget: "飞往该天体",
+    flyToTargetHint: "提示：双击或再次点击航图标签也可直接飞往",
+    orientNeighbor: "转向观察该星系",
+    orientNeighborHint: "提示：双击或再次点击标签也可转向该星系",
+    closeDossier: "收起档案面板",
+    openDossier: "档案",
+    markerTipArm: "单击高亮旋臂并查看档案",
   },
   en: {
     appTitle: "MILKY WAY EXPLORER",
@@ -132,6 +139,13 @@ const i18n = {
     modelNoteTarget: "Close-up is an artistic model adjusted for visualization scale and luminosity.",
     modelNoteRegion: "Panoramic data sourced from space telescopes and sky surveys.",
     langToggleText: "中文 / EN",
+    flyToTarget: "Fly to Target",
+    flyToTargetHint: "Tip: Double-click or click the label again to fly there",
+    orientNeighbor: "Orient to Galaxy",
+    orientNeighborHint: "Tip: Double-click or click the label again to orient",
+    closeDossier: "Hide Dossier Panel",
+    openDossier: "Dossier",
+    markerTipArm: "Click to highlight arm and view dossier",
   }
 };
 
@@ -600,12 +614,34 @@ function startGalaxy() {
     needsRender = true;
   }
 
+  const targetPanel = document.querySelector("#target-panel");
+  const dossierClose = document.querySelector("#dossier-close");
+  const dossierRestore = document.querySelector("#dossier-restore");
+  const targetFlyBox = document.querySelector("#target-fly-box");
+  const dossierFlyTarget = document.querySelector("#dossier-fly-target");
+  const dossierFlyLabel = document.querySelector("#dossier-fly-label");
+  const targetFlyHint = document.querySelector("#target-fly-hint");
+  const audioPanel = document.querySelector("#audioPanel");
+  let dossierDismissed = false;
+  function setDossierDismissed(dismissed) {
+    dossierDismissed = dismissed;
+    if (targetPanel) targetPanel.hidden = dismissed;
+    if (dossierRestore) dossierRestore.hidden = !dismissed;
+    needsRender = true;
+  }
+  dossierClose?.addEventListener("click", () => setDossierDismissed(true));
+  dossierRestore?.addEventListener("click", () => setDossierDismissed(false));
+  dossierFlyTarget?.addEventListener("click", () => {
+    if (previewTarget) flyToTarget(previewTarget);
+  });
+
   let previewTarget = null;
   function clearPreview() {
     previewTarget = null;
   }
 
   function handleCelestialInteraction(object) {
+    setDossierDismissed(false);
     if (previewTarget === object) {
       flyToTarget(object);
       return;
@@ -621,13 +657,31 @@ function startGalaxy() {
   }
   const allCelestialTargets = [sun, ...galaxyTargets];
   const labeledObjects = [...allCelestialTargets, ...neighborGalaxies.objects];
+  function updateMarkerTooltips() {
+    const isEn = currentLanguage === "en";
+    for (const region of regions) {
+      if (region.marker) region.marker.title = t("markerTipArm");
+    }
+    for (const o of labeledObjects) {
+      if (!o.marker) continue;
+      const typeText = isEn ? (o.typeEn || o.type) : o.type;
+      if (o === previewTarget) {
+        o.marker.title = o.distant
+          ? (isEn ? `${typeText} · Click again or double-click to orient` : `${typeText} · 再次点击或双击转向观察`)
+          : (isEn ? `${typeText} · Click again or double-click to fly there` : `${typeText} · 再次点击或双击飞往该天体`);
+      } else {
+        o.marker.title = o.distant
+          ? (isEn ? `${typeText} · Click for dossier, double-click or click again to orient` : `${typeText} · 单击查看档案，双击或再次点击转向`)
+          : (isEn ? `${typeText} · Click for dossier, double-click or click again to fly` : `${typeText} · 单击查看档案，双击或再次点击飞往`);
+      }
+    }
+  }
   for (const object of labeledObjects) {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "map-marker celestial-green-marker" + (object.distant ? " distant-marker" : "");
     btn.textContent = object.name;
     btn.hidden = true;
-    btn.title = currentLanguage === "en" ? (object.typeEn || object.type) : object.type;
     btn.addEventListener("click", () => handleCelestialInteraction(object));
     btn.addEventListener("dblclick", event => {
       event.preventDefault();
@@ -643,12 +697,14 @@ function startGalaxy() {
       if (activeStar !== object) flyToTarget(object);
     });
   }
+  updateMarkerTooltips();
   const localLabels = [...allCelestialTargets];
   const labelPriority = object => object.labelPriority ?? 3;
   localLabels.sort((a, b) => labelPriority(a) - labelPriority(b));
   const galaxyLabel = {
     position: new THREE.Vector3(0, 3, 0),
     marker: marker("银河系", "map-marker galaxy-marker", () => {
+      setDossierDismissed(false);
       cancelFlight();
       clearPreview();
       selectedRegion = null;
@@ -668,7 +724,7 @@ function startGalaxy() {
     return new THREE.Vector3(132 * Math.cos(angle), 0, 132 * Math.sin(angle));
   });
   const labelBounds = new Map();
-  const labelObstacles = [catalog, catalogToggle, targetTitle.closest(".details")];
+  const labelObstacles = [catalog, catalogToggle, targetPanel, dossierRestore, pictureSettings, audioPanel].filter(Boolean);
   // Each band gives the fully visible and fully hidden distances.
   const labelBands = [[125, 245], [72, 182], [34, 110]];
   // On the overview, prefer targets separated in Galactic position.
@@ -765,9 +821,10 @@ function startGalaxy() {
       solarEntryBox.hidden = !targetObj?.solar;
     }
     if (!targetObj) return;
+    if (window.innerWidth <= 940) profile.open = Boolean(targetObj?.solar);
+    else profile.open = targetObj !== galaxyOverview;
     updateInfoLabel();
     profile.closest(".details").scrollTop = 0;
-    if (window.innerWidth <= 940) profile.open = Boolean(targetObj?.solar);
 
     const isEn = currentLanguage === "en";
     const isRegion = regions.includes(targetObj);
@@ -1025,11 +1082,19 @@ function startGalaxy() {
 
     mapBack.textContent = t("backUpper");
     mapBack.title = t("backUpper") + " (Backspace)";
+    if (targetFlyBox) {
+      targetFlyBox.hidden = !previewTarget || activeStar === previewTarget;
+      if (!targetFlyBox.hidden) {
+        if (dossierFlyLabel) dossierFlyLabel.textContent = t(previewTarget.distant ? "orientNeighbor" : "flyToTarget");
+        if (targetFlyHint) targetFlyHint.textContent = t(previewTarget.distant ? "orientNeighborHint" : "flyToTargetHint");
+      }
+    }
     openSolar.hidden = !activeStar?.solar || !!flight;
     openSolar.textContent = t("solarEnter");
     solarShortcut.hidden = !openSolar.hidden;
     if (!activeStar?.solar) statusMessage.hidden = true;
 
+    updateMarkerTooltips();
     updateBreadcrumbs();
     updateCatalog();
     needsRender = true;
@@ -1037,6 +1102,7 @@ function startGalaxy() {
 
   function selectRegion(region) {
     const collapsing = selectedRegion === region;
+    if (!collapsing) setDossierDismissed(false);
     if (previewTarget) cancelFlight();
     clearPreview();
     extraCatalogGroup = null;
@@ -1050,6 +1116,7 @@ function startGalaxy() {
       locateNeighbor(object);
       return;
     }
+    setDossierDismissed(false);
     if (previewTarget === object || activeStar === object) return;
     cancelFlight();
     const atlasDistance = activeStar ? previousMapView?.distance : distance;
@@ -1067,6 +1134,7 @@ function startGalaxy() {
   }
 
   function locateNeighbor(object) {
+    setDossierDismissed(false);
     if (previewTarget === object && flight) return;
     cancelFlight();
     closeup.clear();
@@ -1093,6 +1161,7 @@ function startGalaxy() {
       locateNeighbor(object);
       return;
     }
+    setDossierDismissed(false);
     clearPreview();
     cancelFlight();
     if (!activeStar) {
@@ -1372,13 +1441,19 @@ function startGalaxy() {
     for (const o of labeledObjects) {
       if (o.marker) {
         o.marker.textContent = lang === "en" ? (nameTranslations[o.name] || o.english || o.name) : o.name;
-        o.marker.title = lang === "en" ? (o.typeEn || o.type) : o.type;
       }
     }
     if (galaxyLabel?.marker) {
       galaxyLabel.marker.textContent = lang === "en" ? "Milky Way Galaxy" : "银河系";
       galaxyLabel.marker.title = lang === "en" ? "Click for the dossier, double-click to frame the whole galaxy" : "单击查看银河系档案，双击回到全景";
     }
+    if (dossierRestore) dossierRestore.textContent = t("openDossier");
+    if (dossierClose) {
+      const closeText = t("closeDossier");
+      dossierClose.setAttribute("aria-label", closeText);
+      dossierClose.title = closeText;
+    }
+    updateMarkerTooltips();
 
     labelBounds.clear();
     updateMap();
@@ -1391,6 +1466,15 @@ function startGalaxy() {
     if (open) pictureExposure.focus({ preventScroll: true });
     else if (restoreFocus) pictureToggle.focus({ preventScroll: true });
   }
+  function syncPopoverState() {
+    const anyOpen = !pictureSettings.hidden || (audioPanel && !audioPanel.hidden);
+    document.body.classList.toggle("popover-open", Boolean(anyOpen));
+    needsRender = true;
+  }
+  const popoverObserver = new MutationObserver(syncPopoverState);
+  popoverObserver.observe(pictureSettings, { attributes: true, attributeFilter: ["hidden"] });
+  if (audioPanel) popoverObserver.observe(audioPanel, { attributes: true, attributeFilter: ["hidden"] });
+  syncPopoverState();
   pictureToggle.addEventListener("click", () => setPictureOpen(pictureSettings.hidden));
   document.querySelector("#audioButton").addEventListener("click", () => setPictureOpen(false));
   document.querySelector("#close-picture").addEventListener("click", () => setPictureOpen(false, true));
@@ -1543,6 +1627,8 @@ function startGalaxy() {
     const isMarker = Boolean(event.target.closest(".map-marker, .leader-dot"));
     pointers.set(event.pointerId, { point: pointerPosition(event), pan: isPan, dragging: false, onMarker: isMarker });
     if (!isMarker) {
+      if (!pictureSettings.hidden) setPictureOpen(false);
+      if (audioPanel && !audioPanel.hidden) window.galaxyAudio?.closePanel(document);
       viewport.focus({ preventScroll: true });
       viewport.setPointerCapture(event.pointerId);
     }
@@ -1648,8 +1734,11 @@ function startGalaxy() {
     const canvas = renderer.domElement;
     const bounds = canvas.getBoundingClientRect();
     const oldAspect = camera.aspect;
-    width = Math.max(1, bounds.width);
-    height = Math.max(1, bounds.height);
+    const nextWidth = Math.max(1, bounds.width);
+    const nextHeight = Math.max(1, bounds.height);
+    if (width !== nextWidth || height !== nextHeight) labelBounds.clear();
+    width = nextWidth;
+    height = nextHeight;
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
     displayPixelRatio = window.devicePixelRatio || 1;
@@ -1746,7 +1835,7 @@ function startGalaxy() {
       leadersCross(line, { x1: right, y1: top, x2: right, y2: bottom });
   }
 
-  function placeLabel(item, opacity, occupied, leaders, callout) {
+  function placeLabel(item, opacity, occupied, leaders, anchors, callout) {
     const { marker, position, leaderLine, leaderDot } = item;
     if (opacity <= .045) {
       marker.hidden = true;
@@ -1766,10 +1855,13 @@ function startGalaxy() {
 
     if (!labelBounds.has(marker)) {
       marker.hidden = false;
-      labelBounds.set(marker, { width: marker.offsetWidth, height: marker.offsetHeight });
+      const w = marker.offsetWidth;
+      const h = marker.offsetHeight;
+      if (w > 0 && h > 0) labelBounds.set(marker, { width: w, height: h });
     }
-    const size = labelBounds.get(marker);
+    const size = labelBounds.get(marker) || { width: marker.offsetWidth, height: marker.offsetHeight };
     const isGalaxy = (marker === galaxyLabel.marker);
+    const padX = 12, padY = 10;
 
     let btnLeft, btnTop, segments;
     if (isGalaxy) {
@@ -1798,8 +1890,10 @@ function startGalaxy() {
         const y = anchorY - size.height / 2 + dy;
         const right = x + size.width, bottom = y + size.height;
         if (x < 6 || right > width - 6 || y < 6 || bottom > height - 6 ||
-            occupied.some(box => x < box.right + 6 && right > box.x - 6 &&
-              y < box.bottom + 6 && bottom > box.y - 6)) continue;
+            occupied.some(box => x < box.right + padX && right > box.x - padX &&
+              y < box.bottom + padY && bottom > box.y - padY) ||
+            anchors.some(a => x <= a.x + 10 && right >= a.x - 10 &&
+              y <= a.y + 10 && bottom >= a.y - 10)) continue;
         const endX = side === 1 ? x : right;
         const endY = anchorY + dy;
         const bendX = anchorX + side * Math.abs(dy);
@@ -1809,7 +1903,7 @@ function startGalaxy() {
         ] : [{ x1: anchorX, y1: anchorY, x2: endX, y2: endY }];
         if (leaders.some(line => path.some(segment => leadersConflict(segment, line)) ||
           leaderTouchesLabel(line, x - 2, y - 2, right + 2, bottom + 2))) continue;
-        if (celestial && path.some(segment => occupied.some(box =>
+        if (path.some(segment => occupied.some(box =>
           leaderTouchesLabel(segment, box.x - 2, box.y - 2, box.right + 2, box.bottom + 2)))) continue;
         segments = path;
         btnLeft = x;
@@ -1824,8 +1918,10 @@ function startGalaxy() {
 
     const box = { x: btnLeft, y: btnTop, right: btnLeft + size.width, bottom: btnTop + size.height };
     marker.hidden = box.x < 4 || box.y < 4 || box.right > width - 4 || box.bottom > height - 4 ||
-      occupied.some(other => box.x < other.right + 6 && box.right > other.x - 6 &&
-        box.y < other.bottom + 6 && box.bottom > other.y - 6);
+      occupied.some(other => box.x < other.right + padX && box.right > other.x - padX &&
+        box.y < other.bottom + padY && box.bottom > other.y - padY) ||
+      anchors.some(a => box.x <= a.x + 10 && box.right >= a.x - 10 &&
+        box.y <= a.y + 10 && box.bottom >= a.y - 10);
 
     if (marker.hidden) {
       if (leaderLine) leaderLine.style.display = "none";
@@ -1842,6 +1938,7 @@ function startGalaxy() {
 
     if (segments && leaderLine && leaderDot) {
       leaders.push(...segments);
+      anchors.push({ x: anchorX, y: anchorY });
       if (leaderLine.localName === "polyline") {
         leaderLine.setAttribute("points", [`${anchorX},${anchorY}`, ...segments.map(segment =>
           `${segment.x2},${segment.y2}`)].join(" "));
@@ -1877,15 +1974,16 @@ function startGalaxy() {
     const rect = viewport.getBoundingClientRect();
     const occupied = labelObstacles.flatMap(element => {
       const bounds = element.getBoundingClientRect();
-      return bounds.width && bounds.height ? [{x: bounds.left - rect.left, y: bounds.top - rect.top,
-        right: bounds.right - rect.left, bottom: bounds.bottom - rect.top}] : [];
+      return bounds.width && bounds.height ? [{x: bounds.left - rect.left - 10, y: bounds.top - rect.top - 10,
+        right: bounds.right - rect.left + 10, bottom: bounds.bottom - rect.top + 10}] : [];
     });
     const smooth = THREE.MathUtils.smoothstep;
     const seen = new Set();
     const leaders = [];
+    const anchors = [];
     const place = (item, opacity, callout) => {
       seen.add(item);
-      placeLabel(item, opacity, occupied, leaders, callout);
+      placeLabel(item, opacity, occupied, leaders, anchors, callout);
     };
     if (previewTarget) place(previewTarget, 1);
     place(galaxyLabel, smooth(apparentDistance, 260, 320));

@@ -243,9 +243,11 @@ button:focus-visible, summary:focus-visible, input:focus-visible, #viewport:focu
   scrollbar-width: thin;
   background: rgba(14, 21, 31, 0.90);
   backdrop-filter: blur(8px);
+  transition: opacity .18s ease;
 }
 .details h2 {
   margin: 5px 0 3px;
+  padding-right: 30px;
   font: 500 clamp(18px, 1.6vw, 24px)/1.2 "Microsoft YaHei UI", sans-serif;
 }
 .details .english { color: var(--accent); font: 500 11px/1.35 "Segoe UI", sans-serif; letter-spacing: .10em; }
@@ -893,4 +895,72 @@ body.solar-active #hud-restore {
   .music-info-layout { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .music-info-portrait { width: min(190px, 70%); margin-inline: auto; }
   .music-info-dialog h2 { font-size: 20px; }
+}
+
+.dossier-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  width: 26px;
+  height: 26px;
+  min-height: 26px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  background: rgba(20, 32, 44, 0.8);
+  color: #cbd5e1;
+  font-size: 16px;
+  line-height: 1;
+}
+.dossier-close:hover {
+  border-color: var(--accent);
+  color: #fff;
+  background: rgba(38, 50, 66, 0.95);
+}
+.dossier-restore {
+  position: fixed;
+  top: calc(var(--header-height) + 12px);
+  right: var(--inset);
+  z-index: 3;
+  transition: opacity .18s ease;
+}
+.target-fly-box { margin: 9px 0 2px; }
+.target-fly-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 11px;
+  border: 1px solid rgba(110, 231, 183, 0.45);
+  border-radius: 7px;
+  background: linear-gradient(135deg, rgba(22, 56, 52, 0.9), rgba(14, 34, 42, 0.92));
+  color: #d1fae5;
+  font-size: 13px;
+  font-weight: 600;
+  transition: all .2s ease;
+}
+.target-fly-btn:hover {
+  border-color: #6ee7b7;
+  background: linear-gradient(135deg, rgba(28, 74, 68, 0.95), rgba(18, 44, 52, 0.95));
+  color: #fff;
+}
+.target-fly-arrow { transition: transform .2s ease; }
+.target-fly-btn:hover .target-fly-arrow { transform: translateX(3px); }
+.target-fly-hint {
+  margin: 5px 0 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #9eb0c2;
+}
+body.popover-open .details,
+body.popover-open .dossier-restore {
+  opacity: 0;
+  pointer-events: none;
+}
+@media (max-width: 650px) {
+  .dossier-restore { top: calc(var(--header-height) + 8px); }
 }
