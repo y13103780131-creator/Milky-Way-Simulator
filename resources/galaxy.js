@@ -767,6 +767,7 @@ function startGalaxy() {
     if (!targetObj) return;
     updateInfoLabel();
     profile.closest(".details").scrollTop = 0;
+    if (window.innerWidth <= 940) profile.open = Boolean(targetObj?.solar);
 
     const isEn = currentLanguage === "en";
     const isRegion = regions.includes(targetObj);

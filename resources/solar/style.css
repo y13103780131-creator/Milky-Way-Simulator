@@ -281,3 +281,61 @@ button:focus-visible, summary:focus-visible, select:focus-visible { outline: 2px
 #returnGalaxy, header #overview { flex: 0 0 auto; }
 
 #loading .loading-subtitle { margin: 14px 0 0; font-size: 13px; line-height: 1.5; letter-spacing: .18em; color: #aeb9c5; text-align: center; }
+
+/* Mobile viewport & collapsible body details */
+html, body { height: 100dvh; }
+.feature-info { max-height: calc(100dvh - var(--header-height) - var(--toolbar-height) - 28px); }
+#detailsToggle, .details-close { display: none; }
+@media (max-width: 940px) {
+  #detailsToggle {
+    display: inline-block;
+    position: absolute;
+    z-index: 1;
+    top: 14px;
+    right: var(--inset);
+    pointer-events: auto;
+    border: 1px solid var(--panel-border);
+    background: var(--panel);
+    border-radius: 6px;
+    padding: 7px 10px;
+    color: var(--accent);
+    white-space: nowrap;
+    font-size: 12px;
+  }
+  #detailsToggle::after { content: '▾'; padding-left: 8px; color: #a7b5c0; }
+  #detailsToggle[aria-expanded="false"]::after { content: '▸'; }
+  .details-close {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 2;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid var(--panel-border);
+    border-radius: 6px;
+    background: #14202ccc;
+    color: #d8e1ea;
+    font-size: 16px;
+    line-height: 1;
+  }
+  .details.mobile-collapsed { display: none !important; }
+  .details {
+    top: auto;
+    bottom: 10px;
+    left: var(--inset);
+    right: var(--inset);
+    width: auto;
+    max-width: 420px;
+    margin-left: auto;
+    max-height: 40dvh;
+    padding: 12px 14px;
+  }
+  .details h2 { padding-right: 36px; }
+}
+@media (max-width: 660px) {
+  .details { max-width: none; max-height: 38dvh; padding: 11px 13px; }
+  .left { width: min(230px, 68vw); max-height: 55dvh; }
+}

@@ -588,6 +588,7 @@ button:focus-visible, summary:focus-visible, input:focus-visible, #viewport:focu
   inset: 0;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   max-width: none;
   max-height: none;
   margin: 0;
@@ -800,7 +801,7 @@ body.solar-active #hud-restore {
   .quality-tools button { padding-inline: 8px; }
   .solar-bar { gap: 8px; }
   .solar-bar span { font-size: 12px; }
-  .details.has-dossier { top: auto; bottom: calc(var(--toolbar-height) + 8px); }
+  .details.has-dossier { top: auto; bottom: calc(var(--toolbar-height) + 8px); max-height: 38dvh; }
 }
 
 .arm-marker[aria-pressed="true"] { color: #fff0c9; border-color: #edb76c; background: #2b2216e8; }
