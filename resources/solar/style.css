@@ -339,3 +339,66 @@ html, body { height: 100dvh; }
   .details { max-width: none; max-height: 38dvh; padding: 11px 13px; }
   .left { width: min(230px, 68vw); max-height: 55dvh; }
 }
+@media (max-width: 760px) {
+  :root { --header-height: 86px; --inset: 10px; }
+  header {
+    height: var(--header-height);
+    padding: 6px var(--inset);
+    flex-wrap: wrap;
+    align-items: center;
+    align-content: center;
+    row-gap: 5px;
+    column-gap: 4px;
+  }
+  .brand {
+    order: 1;
+    flex: 1 1 80px;
+    min-width: 0;
+    margin-right: auto;
+    gap: 6px;
+    overflow: hidden;
+  }
+  .brand-mark, .brand small, #aboutButton { display: none; }
+  .brand > div { min-width: 0; }
+  .brand strong {
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  header > .hud-toggle, header > .circle {
+    order: 2;
+    flex: 0 0 auto;
+    margin-left: 0;
+  }
+  header > .hud-toggle {
+    font-size: 10px;
+    padding: 5px 7px;
+    line-height: 1.2;
+  }
+  #hudToggle span { margin-left: 3px; font-size: 10px; }
+  #desktopFullscreen { font-size: 0; padding: 5px 7px; }
+  #desktopFullscreen span { font-size: 10px; margin-left: 0; }
+  header > .circle { width: 26px; height: 26px; font-size: 12px; }
+  .view-location {
+    order: 3;
+    flex: 1 0 100%;
+    width: 100%;
+    margin: 0;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .view-location::-webkit-scrollbar { display: none; }
+  #returnGalaxy, header #overview {
+    padding: 5px 10px;
+    font-size: 11px;
+    min-height: 29px;
+    line-height: 1.2;
+  }
+  #header-mode {
+    display: inline;
+    font-size: 11px;
+    color: #b7c4d0;
+  }
+}
