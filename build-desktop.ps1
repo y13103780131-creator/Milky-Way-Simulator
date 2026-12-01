@@ -10,8 +10,21 @@ if (-not (Test-Path -LiteralPath $compiler -PathType Leaf)) {
 $runtimeFiles = @(
     "$programName.config", 'Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.WinForms.dll'
     'WebView2Loader.dll', 'resources\index.html', 'resources\solar\index.html'
+    'resources\music-info.js', 'resources\music\reina-tanaka.webp'
+    'resources\audio\author-recommended.mp3'
     'resources\app.ico', 'resources\galaxy-audio.js', 'resources\solar\assets\user-galaxy-bgm.mp4'
-    'resources\galaxy-targets.js', 'resources\target-view.js'
+    'resources\galaxy-targets.js', 'resources\atlas-overlay.js', 'resources\galaxy-neighbors.js', 'resources\nebula-view.js'
+    'resources\nebula-worker.js', 'resources\target-view.js', 'resources\post-fx.js'
+    'resources\solar\assets\author-zhilink.jpg', 'resources\observations\sun-corona.jpg'
+    'resources\observations\uy-scuti.jpg', 'resources\textures\sun.jpg'
+    'resources\textures\betelgeuse.jpg', 'resources\textures\aldebaran.jpg'
+    'resources\textures\proxima-active.png', 'resources\textures\epsilon-eridani.png'
+    'resources\textures\uy-scuti.png', 'resources\textures\vy-canis-majoris.png'
+    'resources\observations\vy-cma-illustration.jpg', 'resources\observations\north-america-illustration.jpg'
+    'resources\observations\w43-illustration.jpg', 'resources\observations\rsgc1-illustration.jpg'
+    'resources\observations\eps-eri-illustration.jpg'
+    'resources\observations\w3.jpg', 'resources\observations\ngc-7538.jpg'
+    'resources\observations\m17.jpg', 'resources\observations\eta-carinae.webp', 'resources\observations\rsgc2.jpg'
 )
 foreach ($file in $runtimeFiles) {
     if (-not (Test-Path -LiteralPath (Join-Path $project $file) -PathType Leaf)) {

@@ -8,23 +8,29 @@
   <link rel="icon" href="app.ico">
   <link rel="stylesheet" href="styles.css">
   <script defer src="vendor/three.min.js"></script>
+  <script defer src="post-fx.js"></script>
   <script defer src="galaxy-volume.js"></script>
   <script defer src="galaxy-targets.js"></script>
+  <script defer src="atlas-overlay.js"></script>
+  <script defer src="galaxy-neighbors.js"></script>
+  <script defer src="nebula-view.js"></script>
   <script defer src="target-view.js"></script>
   <script defer src="galaxy-audio.js"></script>
+  <script defer src="music-info.js"></script>
   <script defer src="galaxy.js"></script>
 </head>
 <body>
   <div id="startup" class="startup-screen" aria-hidden="true">
     <div class="startup-brand">
       <img src="app.ico" width="128" height="128" alt="">
-      <p class="startup-title">银河系漫游模拟器</p>
-      <p class="startup-english" lang="en">MILKY WAY EXPLORER</p>
+      <p class="startup-title" lang="zh-CN">正在点亮银河群星</p>
+      <p class="startup-english" lang="en">Lighting up the stars of the Milky Way</p>
+      <p class="startup-subtitle" lang="zh-CN">银河系漫游模拟器</p>
     </div>
   </div>
   <audio id="galaxy-bgm" preload="auto" loop hidden></audio>
   <header class="app-header" id="app-header">
-    <div class="brand"><img class="brand-mark" src="app.ico" width="30" height="30" alt=""><h1>银河系漫游模拟器</h1></div>
+    <div class="brand"><img class="brand-mark" src="app.ico" width="30" height="30" alt=""><h1><span lang="zh-CN">银河系漫游模拟器</span><span class="brand-english" lang="en">Milky Way Explorer</span></h1></div>
     <div class="view-location" aria-label="航图位置">
       <button id="map-back" type="button" hidden><span id="map-back-text">返回上一级视野</span><span class="key-hint" aria-hidden="true"> · Backspace</span></button>
       <nav id="map-breadcrumbs" class="breadcrumbs" aria-label="当前视野层级"></nav>
@@ -36,20 +42,18 @@
       <button id="help-toggle" class="circle" type="button" aria-label="操作说明" title="操作说明">?</button>
       <button id="hud-toggle" class="hud-toggle" type="button" aria-keyshortcuts="H" title="隐藏界面 (H)">隐藏界面</button>
       <button id="fullscreen-toggle" class="hud-toggle" type="button" title="切换全屏 (F11)" aria-keyshortcuts="F11"><span id="fullscreen-label">全屏</span><span class="key-hint" aria-hidden="true"> · F11</span></button>
-      <button id="exit-app" class="hud-toggle desktop-exit" type="button" aria-label="退出程序" title="退出程序"><span aria-hidden="true">⏻</span><span class="exit-label">退出程序</span></button>
+      <button id="exit-app" class="hud-toggle" type="button" aria-label="退出程序" title="退出程序"><span aria-hidden="true">⏻</span><span class="exit-label">退出程序</span></button>
     </div>
   </header>
   <main id="viewport" aria-label="银河系三维场景" tabindex="0">
+    <div id="atlas-grid-labels" aria-hidden="true" hidden></div>
+    <div id="planet-labels-layer" class="planet-labels-layer" aria-hidden="true" hidden></div>
     <svg id="leader-lines" class="leader-lines" aria-hidden="true"></svg>
 
   </main>
   <div class="catalog-dock">
     <button id="catalog-toggle" class="panel-toggle" type="button" aria-controls="catalog" aria-expanded="false">探索目录</button>
     <aside id="catalog" class="panel" aria-labelledby="catalog-title" hidden>
-      <div class="catalog-tabs">
-        <button id="region-tab" type="button" aria-pressed="true">银河区域</button>
-        <button id="objects-tab" type="button" aria-pressed="false">天体</button>
-      </div>
       <h2 id="catalog-title">银河区域</h2>
       <nav id="catalog-items" aria-label="探索目标"></nav>
     </aside>
@@ -57,7 +61,7 @@
   <aside id="target-panel" class="panel details" aria-labelledby="target-title">
     <h2 id="target-title">银河系</h2>
     <div id="target-english" class="english" lang="en">MILKY WAY</div>
-    <details class="profile-info">
+    <details class="profile-info" open>
       <summary id="target-info-label" class="profile-summary"><span class="profile-label-text">全域图文资料</span><span class="expand-hint">点击查看详细介绍 ▾</span></summary>
       <p id="target-summary">沿航图可抵近银心和银河旋臂。</p>
       <div id="target-dossier" hidden>
@@ -76,6 +80,10 @@
           <button id="enlarge-observation" type="button" aria-label="查看大图"><img id="target-photo" alt=""></button>
           <figcaption id="target-credit"></figcaption>
         </figure>
+        <figure id="region-diagram" hidden>
+          <button id="enlarge-region" type="button" aria-label="放大银河结构图"><img id="region-illustration" alt=""></button>
+          <figcaption id="region-diagram-caption"></figcaption>
+        </figure>
         <h3 id="target-observe-title">结构与观测要点</h3>
         <p id="target-observe"></p>
         <p id="model-note" class="model-note">特写为按观测特征制作的艺术化模型，尺寸和亮度经过调整。</p>
@@ -91,13 +99,27 @@
     </nav>
     <div class="map-tools">
       <button id="map-toggle" class="layer-btn" type="button" aria-label="显示航图标签" title="显示或隐藏航图标签和辅助线" aria-pressed="true">标签</button>
+      <button id="grid-toggle" class="layer-btn" type="button" aria-pressed="false" title="以太阳为原点的距离环和银经">坐标网格</button>
+      <button id="neighbors-toggle" class="layer-btn" type="button" aria-pressed="true">星系远景</button>
+      <select id="orbit-speed" class="layer-btn" aria-label="银河自动旋转速度" title="银河自动旋转速度">
+        <option value="0">暂停旋转</option>
+        <option value="0.25">0.25×</option>
+        <option value="0.5">0.5×</option>
+        <option value="1" selected>1×</option>
+        <option value="2">2×</option>
+        <option value="5">5×</option>
+        <option value="10">10×</option>
+      </select>
       <button id="solar-shortcut" class="layer-btn" type="button">前往太阳</button>
       <button id="open-solar" class="layer-btn solar-accent-btn" type="button" title="切入内嵌太阳系漫游模拟器" hidden>进入太阳系</button>
+    </div>
+    <div id="atlas-scale" class="atlas-scale" hidden>
+      <span id="scale-distance"></span><span id="scale-rule" aria-hidden="true"></span><span id="scale-cm"></span>
     </div>
     <div class="quality-tools">
       <output id="render-size" title="实际渲染分辨率" aria-live="off"></output>
       <button id="picture-toggle" class="layer-btn" type="button" aria-controls="picture-settings" aria-expanded="false">画面</button>
-      <button id="audioButton" class="layer-btn" type="button" aria-controls="audioPanel" aria-expanded="false">声音</button>
+      <button id="audioButton" class="layer-btn" type="button" aria-controls="audioPanel" aria-expanded="false">音量和音乐</button>
     </div>
   </footer>
   <section id="picture-settings" class="panel settings-popover" aria-labelledby="picture-title" hidden>
@@ -107,8 +129,10 @@
     </div>
     <label class="settings-row" for="picture-exposure">银河曝光 <output id="picture-exposure-value" for="picture-exposure">100%</output></label>
     <input id="picture-exposure" type="range" min="65" max="145" value="100">
-    <label class="settings-row" for="picture-dust">暗尘对比 <output id="picture-dust-value" for="picture-dust">100%</output></label>
+    <label class="settings-row" for="picture-dust"><span id="picture-dust-label">暗尘对比</span> <output id="picture-dust-value" for="picture-dust">100%</output></label>
     <input id="picture-dust" type="range" min="45" max="160" value="100">
+    <label class="settings-row" for="picture-bloom"><span id="picture-bloom-label">星光辉光</span> <output id="picture-bloom-value" for="picture-bloom">100%</output></label>
+    <input id="picture-bloom" type="range" min="0" max="160" value="100">
     <button id="picture-reset" type="button">恢复默认</button>
   </section>
   <section id="audioPanel" class="panel settings-popover audio-panel" aria-labelledby="audio-title" hidden>
@@ -130,22 +154,59 @@
     <label class="settings-row" for="soundVolume">音效音量 <output id="soundVolumeValue" for="soundVolume">25%</output></label>
     <input id="soundVolume" type="range" min="0" max="100" value="25">
     <div class="audio-source-actions">
-      <button id="musicImport" type="button">选择本地音乐</button>
-      <input id="musicFile" type="file" accept="audio/*" hidden>
       <button id="musicPreset" type="button" aria-pressed="true">视频音乐</button>
       <button id="musicReset" type="button" aria-pressed="false">原创音乐</button>
+      <button id="musicImport" type="button">选择本地音乐</button>
+      <input id="musicFile" type="file" accept="audio/*" hidden>
+      <div class="recommended-music-action">
+        <button id="musicRecommended" type="button" aria-pressed="false">作者推荐 田中丽奈-令和时代的女王</button>
+        <button id="music-info-button" class="music-info-button" type="button" aria-label="介绍歌曲：令和时代的女王" aria-haspopup="dialog" aria-controls="music-info-dialog" title="歌曲与歌手介绍">?</button>
+      </div>
     </div>
     <p id="audioStatus" class="audio-note" role="status"></p>
   </section>
   <button id="hud-restore" type="button" aria-keyshortcuts="H" hidden>显示界面 · H</button>
   <p id="status" class="status" role="status" hidden></p>
+  <dialog id="music-info-dialog" class="about-dialog music-info-dialog" aria-labelledby="music-info-title">
+    <div class="about-card">
+      <form method="dialog" class="help-heading">
+        <h2 id="music-info-title">令和时代的女王</h2>
+        <button type="submit" aria-label="关闭歌曲介绍" autofocus>×</button>
+      </form>
+      <p class="music-info-original">令和のれいな · Reina of Reiwa</p>
+      <div class="music-info-layout">
+        <figure class="music-info-portrait">
+          <img src="music/reina-tanaka.webp" width="500" height="500" alt="歌手田中れいな，身穿绿色上衣的官方肖像" loading="lazy">
+          <figcaption>田中れいな · Reina Tanaka<br>歌手官网照片 © UP-FRONT CREATE</figcaption>
+        </figure>
+        <div class="music-info-copy">
+          <p class="eyebrow">作者推荐 · 歌曲与歌手</p>
+          <p>这首歌唱的是「れいな」自己。田中れいな在官方博客中回忆，歌曲诞生于日本进入令和时代之初，由曾与她在广告和音乐剧《红发安妮》中合作的鹿毛康司撰写歌词。歌名把新时代的名字与她的名字放在一起，也为这首个人歌曲留下了鲜明的记忆点。</p>
+          <p>田中丽奈以「田中れいな」为艺名，1989 年出生于日本福冈。她于 2003 年作为第六期成员加入早安少女组，2013 年毕业后继续从事音乐活动，也出演音乐剧与舞台作品。</p>
+          <dl class="music-info-facts">
+            <dt>演唱</dt><dd>田中れいな</dd>
+            <dt>作词</dt><dd>鹿毛康司</dd>
+            <dt>作曲／编曲</dt><dd>鹿毛康司、宮井英俊</dd>
+            <dt>数字发行</dt><dd>2026 年 11 月 11 日 · UP-FRONT WORKS</dd>
+          </dl>
+          <p class="music-info-note">创作署名与数字发行日期据唱片公司资料；发行日期不代表歌曲首次演出日期。</p>
+        </div>
+      </div>
+      <details class="music-info-sources">
+        <summary>资料与图片来源</summary>
+        <p>歌手简介与照片：田中れいな Official Website<br><span>https://tanaka-reina.com/profile/</span></p>
+        <p>歌曲资料：UP-FRONT WORKS《令和のれいな》<br><span>https://up-front-works.jp/reina_tanaka/release/7719/</span></p>
+        <p>创作背景：歌手官方博客《お久しぶりでーっす》<br><span>https://ameblo.jp/tanakareina-blog/entry-12745170888.html</span></p>
+      </details>
+    </div>
+  </dialog>
   <dialog id="help" aria-labelledby="help-title">
     <form method="dialog">
       <div class="help-heading"><h2 id="help-title">操作说明</h2><button aria-label="关闭操作说明">×</button></div>
       <dl>
         <dt id="help-mouse-dt">鼠标</dt><dd id="help-mouse-dd">左键拖动调整视角，可水平环视 360°，上下接近正俯视和正仰视。右键、中键或 Shift 加左键拖动可平移。滚轮缩放。</dd>
         <dt id="help-touch-dt">触屏</dt><dd id="help-touch-dd">单指调整视角，双指捏合缩放或拖动平移。</dd>
-        <dt id="help-key-dt">键盘</dt><dd id="help-key-dd">聚焦画面后，方向键旋转，+ / − 缩放，Home 回到开场视角。Backspace / B / Esc 随时返回上一级视野（隐藏界面时亦生效），H 隐藏或恢复界面，F11 切换全屏。</dd>
+        <dt id="help-key-dt">键盘</dt><dd id="help-key-dd">WASD 按住可向上、左、下、右平移摄像机。聚焦画面后，方向键旋转，+ / − 缩放，Home 回到开场视角。Backspace / B / Esc 随时返回上一级视野（隐藏界面时亦生效），H 隐藏或恢复界面，F11 切换全屏。</dd>
       </dl>
     </form>
   </dialog>
@@ -154,18 +215,20 @@
       <div class="help-heading"><h2 id="about-title">关于银河系漫游模拟器</h2><button type="button" id="close-about" aria-label="关闭">×</button></div>
       <div class="eyebrow" id="about-eyebrow">ABOUT / 关于</div>
       <p class="about-meta">
-        <strong id="about-ver-label">版本：</strong> <span id="about-version">V1.7.1</span><br>
-        <strong id="about-date-label">发布日期：</strong> <span>2026年11月23日</span><br>
-        <strong id="about-author-label">作者：</strong> <span>Rainy Yang</span>
+        <strong id="about-ver-label">版本：</strong> <span id="about-version">V1.14.0</span><br>
+        <strong id="about-date-label">发布日期：</strong> <span>2026年11月25日</span><br>
+        <strong id="about-author-label">作者：</strong> <span>Rainy Yang</span><br>
+        <strong id="about-email-label">邮箱：</strong> <span class="author-email">yj0928230@gmail.com</span>
       </p>
+      <div id="about-qr" class="about-qr-crop" role="img" aria-label="Rainy Yang 的知乎 ZhiLink 二维码"></div>
+      <p class="about-caption"><a id="about-qr-caption" href="https://www.zhihu.com/profile/yang-jian-hui-57-71?zh_hide_nav_bar=true&amp;qrcode=1&amp;share_code=fFyIGY7fFZCS" target="_blank" rel="noopener noreferrer">打开或扫码查看 Rainy Yang 的知乎 ZhiLink</a></p>
     </div>
   </dialog>
   <dialog id="solar-explorer" aria-label="太阳系漫游模拟器">
-    <div class="solar-bar">
-      <button type="button" id="close-solar" autofocus>返回银河航图 (太阳特写)</button>
-      <div class="solar-actions"><button id="solar-fullscreen" type="button">切换全屏</button><button id="solar-exit" type="button">退出程序</button></div>
+    <div id="solar-load-error" hidden>
+      <p>太阳系资源无法加载。请检查银河航图目录中是否包含完整的 solar 文件夹。</p>
+      <button type="button" id="close-solar">返回银河航图</button>
     </div>
-    <p id="solar-load-error" hidden>太阳系资源无法加载。请检查银河航图目录中是否包含完整的 solar 文件夹。</p>
     <iframe title="太阳系漫游模拟器" allow="autoplay; fullscreen"></iframe>
   </dialog>
   <dialog id="observation-dialog" aria-label="天体观测大图">
@@ -174,6 +237,10 @@
   </dialog>
   <script>
     (function() {
+      const exitBtn = document.querySelector("#exit-app");
+      if (!(window.chrome && window.chrome.webview) && exitBtn) {
+        exitBtn.hidden = true;
+      }
       function triggerAppExit() {
         if (window.chrome && window.chrome.webview) {
           window.chrome.webview.postMessage("galaxy:exit");
@@ -181,7 +248,7 @@
           window.close();
         }
       }
-      document.querySelector("#exit-app")?.addEventListener("click", triggerAppExit);
+      exitBtn?.addEventListener("click", triggerAppExit);
     })();
   </script>
 </body>

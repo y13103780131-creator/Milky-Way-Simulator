@@ -63,7 +63,7 @@ header {
 }
 .brand { min-width: 0; flex: 0 0 auto; gap: 9px; }
 .brand strong { font-size: 14px; letter-spacing: .035em; }
-.brand small { display: none; }
+.brand small { display: block; margin-top: 2px; font-size: 10px; line-height: 1.35; letter-spacing: .08em; color: var(--accent); }
 header .hud-toggle { font-size: 11px; margin-left: 0; }
 header .circle { flex: 0 0 auto; margin: 0; }
 .view-location {
@@ -77,7 +77,7 @@ header .circle { flex: 0 0 auto; margin: 0; }
   color: #ccd6e0;
 }
 #header-mode { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#overview, #backToPlanet, #catalogToggle {
+#returnGalaxy, #overview, #backToPlanet, #catalogToggle {
   border: 1px solid var(--panel-border);
   background: var(--panel);
   border-radius: 6px;
@@ -277,3 +277,7 @@ button:focus-visible, summary:focus-visible, select:focus-visible { outline: 2px
 .time-read .ephemeris-state { display: flex; align-items: baseline; gap: 5px; white-space: nowrap; }
 .time-read .ephemeris-state span { display: inline; margin: 0; }
 .time-read .ephemeris-state small { font-size: inherit; font-variant-numeric: tabular-nums; }
+
+#returnGalaxy, header #overview { flex: 0 0 auto; }
+
+#loading .loading-subtitle { margin: 14px 0 0; font-size: 13px; line-height: 1.5; letter-spacing: .18em; color: #aeb9c5; text-align: center; }

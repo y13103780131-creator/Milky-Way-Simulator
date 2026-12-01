@@ -3,6 +3,7 @@
 (() => {
   const player = document.querySelector("#galaxy-bgm");
   const videoTrack = new URL("solar/assets/user-galaxy-bgm.mp4", document.baseURI).href;
+  const recommendedTrack = new URL("audio/author-recommended.mp3", document.baseURI).href;
   const settingsKey = "milky-way-audio";
   const settings = { musicEnabled: true, musicVolume: 35, soundEnabled: true, soundVolume: 25 };
   const views = new Map();
@@ -10,7 +11,7 @@
   let savedSource = "video";
   try {
     const saved = JSON.parse(localStorage.getItem(settingsKey)) || {};
-    if (["video", "ambient", "local"].includes(saved.source)) savedSource = saved.source;
+    // Each launch starts with the built-in video track; retain volume and toggle preferences.
     for (const key of Object.keys(settings)) {
       if (typeof settings[key] === "boolean" && typeof saved[key] === "boolean") settings[key] = saved[key];
       if (Number.isFinite(saved[key]) && typeof settings[key] === "number") {
@@ -60,8 +61,10 @@
       view.soundVolume.value = settings.soundVolume;
       view.soundVolumeValue.textContent = settings.soundVolume + "%";
       view.musicPreset.setAttribute("aria-pressed", String(source === "video"));
+      view.musicRecommended?.setAttribute("aria-pressed", String(source === "recommended"));
       view.musicReset.setAttribute("aria-pressed", String(source === "ambient"));
       view.musicSourceLabel.textContent = source === "local" ? localName
+        : source === "recommended" ? "作者推荐 田中丽奈-令和时代的女王"
         : source === "ambient" ? "原创太空氛围音乐"
         : source === "video" ? "内置视频音轨" : "正在读取本地音乐…";
       const message = status + (saveFailed ? " 本地音乐未能保存，重启后需重新选择。" : "");
@@ -224,7 +227,7 @@
     objectUrl = file ? URL.createObjectURL(file) : null;
     localName = file?.name;
     source = kind;
-    if (kind !== "ambient") player.src = objectUrl || videoTrack;
+    if (kind !== "ambient") player.src = objectUrl || (kind === "recommended" ? recommendedTrack : videoTrack);
     player.load();
     status = settings.musicEnabled ? "正在准备背景音乐…" : "背景音乐已关闭。";
     applyLevels();
@@ -300,7 +303,7 @@
     const ids = [
       "audioPanel", "audioButton", "closeAudio", "musicEnabled", "musicVolume", "musicVolumeValue",
       "soundEnabled", "soundVolume", "soundVolumeValue", "musicSourceLabel", "audioStatus",
-      "musicImport", "musicFile", "musicPreset", "musicReset",
+      "musicImport", "musicFile", "musicPreset", "musicReset", "musicRecommended",
     ];
     const view = Object.fromEntries(ids.map(id => [id, doc.getElementById(id)]));
     views.set(doc, view);
@@ -335,6 +338,10 @@
       if (file) selectTrack("local", file);
       view.musicFile.value = "";
     });
+    view.musicRecommended?.addEventListener("click", () => {
+      settings.musicEnabled = true;
+      selectTrack("recommended");
+    });
     view.musicPreset.addEventListener("click", () => selectTrack("video"));
     view.musicReset.addEventListener("click", () => selectTrack("ambient"));
     doc.addEventListener("pointerdown", startMusic, { capture: true });
@@ -349,7 +356,7 @@
 
   player.addEventListener("playing", () => {
     if (!player.paused && settings.musicEnabled) {
-      setStatus(source === "local" ? "本地音乐正在播放。" : "视频音乐正在播放。");
+      setStatus(source === "local" ? "本地音乐正在播放。" : source === "recommended" ? "作者推荐歌曲正在播放。" : "视频音乐正在播放。");
     }
   });
   player.addEventListener("error", () => {
@@ -358,13 +365,5 @@
   window.galaxyAudio = { attachControls, closePanel, playTravelSound };
   attachControls(document);
 
-  if (savedSource === "local") {
-    accessTrack("readonly", store => store.get("selected")).catch(() => null).then(file => {
-      if (selection !== 0) return;
-      if (file) activateTrack("local", file);
-      else selectTrack("video");
-    });
-  } else {
-    activateTrack(savedSource);
-  }
+  activateTrack("video");
 })();
