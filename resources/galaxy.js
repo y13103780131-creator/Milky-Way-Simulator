@@ -1433,6 +1433,10 @@ function startGalaxy() {
     if (aboutQr) aboutQr.setAttribute("aria-label", lang === "en" ? "Rainy Yang’s Zhihu ZhiLink QR code" : "Rainy Yang 的知乎 ZhiLink 二维码");
     const aboutEmailEl = document.querySelector("#about-email-label");
     if (aboutEmailEl) aboutEmailEl.textContent = lang === "en" ? "Email: " : "邮箱：";
+    const aboutGithubLabel = document.querySelector("#about-github-label");
+    if (aboutGithubLabel) aboutGithubLabel.textContent = lang === "en" ? "GitHub Repository: " : "GitHub 发布页：";
+    const aboutGithubLink = document.querySelector("#about-github-link");
+    if (aboutGithubLink) aboutGithubLink.textContent = lang === "en" ? "Milky Way Explorer Project" : "银河系漫游模拟器项目";
 
     // 航图空间三维标签
     for (const r of regions) {

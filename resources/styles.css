@@ -749,6 +749,12 @@ body.solar-active #hud-restore {
   text-underline-offset: .22em;
 }
 
+.about-links {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.7;
+  text-align: center;
+}
 .about-links a {
   color: #e2bd88;
   text-decoration: none;
