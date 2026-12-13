@@ -146,7 +146,7 @@ function createNeighborGalaxies(sun, scene) {
   const objects = neighborCatalog.map((entry, index) => {
     const [distance, longitude, latitude] = entry.coordinates;
     const shell = 465 + 440 * Math.log10(distance / 160000);
-    const position = galacticPosition(sun, [shell * 26600 / Math.hypot(sun.x, sun.z), longitude, latitude]);
+    const position = galacticPosition(sun, [shell * GALACTIC_FRAME.solarLy / Math.hypot(sun.x, sun.z), longitude, latitude]);
     const canvas = paintNeighborGalaxy(entry, index + 1);
     const map = new THREE.CanvasTexture(canvas);
     map.colorSpace = THREE.SRGBColorSpace;

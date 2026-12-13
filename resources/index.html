@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="styles.css">
   <script defer src="vendor/three.min.js"></script>
   <script defer src="post-fx.js"></script>
+  <script defer src="spiral-model.js"></script>
   <script defer src="galaxy-volume.js"></script>
   <script defer src="galaxy-targets.js"></script>
   <script defer src="atlas-overlay.js"></script>
@@ -54,6 +55,13 @@
   <div class="catalog-dock">
     <button id="catalog-toggle" class="panel-toggle" type="button" aria-controls="catalog" aria-expanded="false">探索目录</button>
     <button id="rainy-go" class="panel-toggle" type="button">我的宇宙坐标</button>
+    <button id="science-toggle" type="button" class="panel-toggle" aria-pressed="false" aria-controls="science-key">科学航图</button>
+    <aside id="science-key" class="panel" hidden>
+      <div id="science-arms"></div>
+      <p id="science-lines"></p>
+      <p id="science-data"></p>
+      <p id="science-route"></p>
+    </aside>
     <aside id="catalog" class="panel" aria-labelledby="catalog-title" hidden>
       <h2 id="catalog-title">银河区域</h2>
       <nav id="catalog-items" aria-label="探索目标"></nav>
@@ -240,7 +248,7 @@
       <div class="help-heading"><h2 id="about-title">关于银河系漫游模拟器</h2><button type="button" id="close-about" aria-label="关闭">×</button></div>
       <div class="eyebrow" id="about-eyebrow">ABOUT / 关于</div>
       <p class="about-meta">
-        <strong id="about-ver-label">版本：</strong> <span id="about-version">V1.15.0</span><br>
+        <strong id="about-ver-label">版本：</strong> <span id="about-version">V1.16.0</span><br>
         <strong id="about-date-label">发布日期：</strong> <span>2026年11月25日</span><br>
         <strong id="about-author-label">作者：</strong> <span>Rainy Yang</span><br>
         <strong id="about-email-label">邮箱：</strong> <span class="author-email">yj0928230@gmail.com</span>

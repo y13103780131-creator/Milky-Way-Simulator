@@ -16,7 +16,7 @@ const pixelFacts = [
 const rainyPixel = {
   id: "rainy", name: "Rainy 的认领区域", english: "Rainy's Adopted Pixel",
   type: "电离氢区", typeEn: "H II region", model: "nebula", color: 0xead385,
-  labelPriority: 1, coordinates: [2.30 * 3261.56, 286.40, -.21],
+  labelPriority: 1, coordinates: [2.30 * GALACTIC_FRAME.lyPerKpc, 286.40, -.21],
   constellation: "船底座星云复合体", constellationEn: "Carina Nebula Complex",
   story: "船底—人马臂 · Gum 31 / NGC 3324 附近。金环标出发光气体的位置，周围星云为艺术模拟，环的大小不代表像素尺度。",
   storyEn: "Sagittarius–Carina Arm · Gum 31 near NGC 3324. The ring locates glowing gas in an artistic reconstruction. Its size is symbolic.",
@@ -34,7 +34,7 @@ const galaxyTargets = [
     type: "超大质量黑洞",
     model: "black-hole",
     labelPriority: 1,
-    coordinates: [26600,359.94,-0.05],
+    coordinates: [GALACTIC_FRAME.solarLy,359.94,-0.05],
     constellation: "人马座",
     color: 16756068,
     fact: "约 400 万倍太阳质量",

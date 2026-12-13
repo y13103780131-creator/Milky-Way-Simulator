@@ -8,6 +8,7 @@ if (-not (Test-Path -LiteralPath $compiler -PathType Leaf)) {
 }
 
 $runtimeFiles = @(
+    'resources\spiral-model.js', 'resources\galaxy-volume.js', 'resources\galaxy.js'
     'resources\observations\rainy-field.png', 'resources\observations\rainy-certificate.jpg'
     "$programName.config", 'Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.WinForms.dll'
     'WebView2Loader.dll', 'resources\index.html', 'resources\solar\index.html'

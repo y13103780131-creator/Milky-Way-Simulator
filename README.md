@@ -4,7 +4,7 @@
 > **Real-time 3D Milky Way & Embedded Solar System Explorer**
 
 [![Live Demo](https://img.shields.io/badge/在线体验-Cloudflare_Pages-f38020?style=for-the-badge&logo=cloudflare&logoColor=white)](https://milky-way-simulator.pages.dev/)
-[![Version](https://img.shields.io/badge/Version-v1.15.0-e2bd88?style=for-the-badge)](#)
+[![Version](https://img.shields.io/badge/Version-v1.16.0-e2bd88?style=for-the-badge)](#)
 [![Tech](https://img.shields.io/badge/Three.js-WebGL2-049ef4?style=for-the-badge&logo=three.js&logoColor=white)](#)
 [![Platform](https://img.shields.io/badge/Web_%26_Windows_x64-WebView2-0078d4?style=for-the-badge)](#)
 
@@ -17,9 +17,13 @@
 
 **银河系漫游模拟器（Milky Way Explorer）** 是一款支持网页端直接访问、也可打包为可离线运行的 Windows x64 桌面应用的三维宇宙观赏与探索程序。
 
-你可以从银河系全景出发，观察棒旋银心、四大主旋臂与猎户支臂、暗尘丝带以及球状星团银晕；点选旋臂或天体阅读带观测出处的双语图文档案；进一步飞临黑洞、脉冲星、红特超巨星、白矮星、疏散星团和三维雕刻星云查看专属特写；飞往太阳后，还可以一键切入内嵌的**太阳系漫游模块**，探索八大行星、卫星系统、小行星带、柯伊伯带与深空探测器。
+你可以从银河系全景出发，观察棒旋银心、矩尺、盾牌—半人马、人马—船底、猎户、英仙和外臂六个拟合段、暗尘丝带以及球状星团银晕；点选旋臂或天体阅读带观测出处的双语图文档案；进一步飞临黑洞、脉冲星、红特超巨星、白矮星、疏散星团和三维雕刻星云查看专属特写；飞往太阳后，还可以一键切入内嵌的**太阳系漫游模块**，探索八大行星、卫星系统、小行星带、柯伊伯带与深空探测器。
 
 ---
+
+## 旋臂校准与科学航图 · v1.16.0
+
+点击左侧「科学航图」，选择任意旋臂色标查看拟合参数。银心网格、旋转方向、恒星形成区和太阳至星源连线可随镜头旋转。实线对应视差样本覆盖的方位角范围，虚线显示推算延伸。[查看校准说明、实测偏差与截图](verification/spiral.md)。
 
 ## 星源 · Rainy's Adopted Pixel
 

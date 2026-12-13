@@ -403,8 +403,8 @@ function startGalaxy() {
       old = volume.data[index + 1] / 255;
       dust = volume.data[index + 2] / 255;
       cluster = volume.data[index + 3] / 255;
-      const long = x * .9759 - z * .2182;
-      const short = x * .2182 + z * .9759;
+      const long = x * BAR_X + z * BAR_Z;
+      const short = -x * BAR_Z + z * BAR_X;
       const center = Math.exp(-Math.hypot(long / 19, short / 6.8));
       probability = accent ? .74 * young + .32 * cluster + .05 * old
         : .46 * young * young + .24 * old + .52 * center + .22 * cluster;
@@ -412,7 +412,7 @@ function startGalaxy() {
 
     const light = random() ** 7.5;
     const palette = random();
-    const y = bell() * (r < 26 ? 4.4 : 1.32 + r * .017);
+    const y = galaxySmooth(54, 132, r) * x * z * .00028 + bell() * (r < 26 ? 4.4 : 1.32 + r * .017);
     const color = r < 27 && palette < .74
       ? (palette < .26 ? amber : warm)
       : cluster > .18 && palette < .22
@@ -452,14 +452,14 @@ function startGalaxy() {
   const foregroundStars = cloudLayer(galaxy, 3600, () => diskStar(false), starFragment, 8);
   foregroundStars.renderOrder = -10;
 
-  const solarPoint = new THREE.Vector3(45, 1.2, -24);
+  const solarPoint = new THREE.Vector3(...GALACTIC_FRAME.sun);
   const neighborGalaxies = createNeighborGalaxies(solarPoint, scene);
   const neighborsToggle = document.querySelector("#neighbors-toggle");
   const scaleDisplay = document.querySelector("#atlas-scale");
   const scaleRule = document.querySelector("#scale-rule");
   const scaleDistanceText = document.querySelector("#scale-distance");
   const scaleCmText = document.querySelector("#scale-cm");
-  const lightYearsPerUnit = 26600 / Math.hypot(solarPoint.x, solarPoint.z);
+  const lightYearsPerUnit = GALACTIC_FRAME.solarLy / Math.hypot(solarPoint.x, solarPoint.z);
   let showNeighborGalaxies = true;
   let lastScaleKey;
   neighborsToggle.addEventListener("click", () => {
@@ -501,17 +501,16 @@ function startGalaxy() {
     name: "银河系", english: "MILKY WAY",
     summary: "银河系是一座棒旋星系。恒星和气体在扁平星盘内绕银心运行，中央有延伸的恒星棒，棒外的旋臂富含气体、尘埃和年轻恒星。太阳离银心约 2.6 万光年，位于英仙臂与人马臂之间的猎户支臂。在地球仰望夜空时，从星盘内部沿盘面望出去，密集的星光便叠成横贯天空的银河带。",
     summaryEn: "The Milky Way is a barred spiral galaxy. Its flattened disk of stars and gas surrounds an elongated central bar. The arms are traced by gas, dust and young stars. The Sun is about 26,000 light-years from the center, in the Orion Spur between the Perseus and Sagittarius arms. From inside the disk, the combined starlight forms the Milky Way band across Earth's sky.",
-    observe: "俯视航图可以对照暖色中央棒、蓝白旋臂、暗色尘埃带和粉红发射区。开启坐标网格后，距离环以太阳为原点，0° 指向银心。星盘和旋臂采用艺术化模型，天区归属和几何形状仍会随测绘改进。",
-    observeEn: "The top view reveals the warm central bar, blue-white arms, dark dust lanes and pink emission regions. The optional grid measures distance from the Sun, with 0° pointing toward the Galactic Center. The disk and arms are an artistic model informed by astronomical mapping.",
+    observe: "俯视航图可以对照暖色中央棒、蓝白旋臂、暗色尘埃带和粉红发射区。开启坐标网格后，距离环以太阳为原点，0° 指向银心。科学航图按 Reid 等（2019）的测距拟合绘制六段旋臂，虚线代表延伸推算。",
+    observeEn: "The top view reveals the warm central bar, blue-white arms, dark dust lanes and pink emission regions. The optional grid measures distance from the Sun, with 0° pointing toward the Galactic Center. The science atlas shows six segments based on Reid et al. (2019). Dashed lines indicate extensions.",
     photo: "milky-way.jpg", caption: "从地球观测的银河带全天拼接图",
     captionEn: "All-sky mosaic of the Milky Way as observed from Earth", credit: "ESO/S. Brunier",
   };
   for (const object of galaxyTargets) object.position = galacticPosition(solarPoint, object.coordinates);
 
-  const atlasCurves = { perseus: 0, orion: 1, scutum: 3, sagittarius: 2 };
   const regionIllustrations = { core: "sgr", orion: "orion", scutum: "m11", sagittarius: "eagle" };
   const regions = [
-    { id: "perseus", name: "英仙臂", english: "Perseus Arm", anchor: [-64, 1, -37], distance: 42,
+    { id: "perseus", name: "英仙臂", english: "Perseus Arm",
       summary: "英仙臂在太阳附近位于本地支臂外侧，但同一条旋臂可沿长弧延伸到相隔很远的天区。可见光常被星际尘埃挡住，天文学家测量年轻恒星形成区中强射电辐射源的视差，由多个距离点拼出旋臂走向。",
       summaryEn: "Near the Sun, the Perseus Arm lies beyond the Local Spur. The same arm can extend through widely separated regions of the sky. Since interstellar dust blocks visible light, astronomers use radio parallaxes to place young star-forming regions along the arm.",
       observe: "对照航图中较近的英仙座双星团和位于旋臂远段的 W49A，可看到同一条旋臂的目标在空间上相距多远。",
@@ -520,29 +519,81 @@ function startGalaxy() {
       summary: "朝人马座方向看去，银河中心被暗尘遮挡。红外望远镜能穿透部分尘埃，跟踪中心附近快速运动的恒星。它们绕着一个看不见的致密中心运行，轨道给出了人马座 A* 的质量证据。更大尺度上的核球和恒星棒共同塑造了全景里偏暖、拉长的银心轮廓。",
       summaryEn: "Dust toward Sagittarius hides much of the Galactic Center. Infrared telescopes follow fast-moving stars near the center and use their orbits to infer the mass of Sagittarius A*. On larger scales the bulge and stellar bar give the center its elongated outline.",
       observe: "图中的毫米波亮环来自黑洞周围的发光物质。它描绘的是银心里极小的一部分。", observeEn: "The millimeter-wave ring traces glowing material near the black hole, a tiny part of the Galactic Center." },
-    { id: "orion", name: "猎户支臂", english: "Orion Spur", anchor: [38, 1.8, -30], distance: 38, solar: true,
+    { id: "orion", name: "猎户支臂", english: "Orion Spur", solar: true,
       summary: "猎户支臂也叫猎户臂或本地臂，位于英仙臂与人马臂之间，太阳系就在这一带。早期测绘把它视为一段较短的次级结构，因此沿用了「支臂」。后来的射电视差测量显示，本地臂比早期估计更长，一些区段的恒星形成活动可与邻近主旋臂相比。",
       summaryEn: "The Orion Spur, also called the Orion Arm or Local Arm, lies between the Perseus and Sagittarius arms and hosts the Solar System. Early maps treated it as a short secondary feature, which gave rise to the name Spur. Radio parallaxes have since revealed a longer structure whose star-forming activity in some segments is comparable to that of adjacent major arms.",
       observe: "俯视图用暖色标出本地臂，并标记了太阳。下方观测图展示猎户座大星云的明暗云层。", observeEn: "The top-view diagram highlights the Local Arm and marks the Sun. The observation shows luminous gas and dark clouds in the Orion Nebula." },
-    { id: "scutum", name: "盾牌—半人马臂", english: "Scutum–Centaurus Arm", anchor: [-10, 0, 67], distance: 42,
+    { id: "scutum", name: "盾牌—半人马臂", english: "Scutum–Centaurus Arm",
       summary: "盾牌—半人马臂是从银河内区向外延伸的主要旋臂之一。天文学家利用分子云、年轻大质量恒星形成区和射电测距来描绘它。朝盾牌座方向望去，银河恒星背景尤其密集，浓密的尘埃带也让部分区段在可见光下难以追踪。",
       summaryEn: "The Scutum–Centaurus Arm is a major spiral arm extending out from the inner Galaxy. Molecular clouds, massive star-forming regions and radio distances are used to trace it. Toward Scutum, the rich stellar background is broken by dense lanes of dust.",
       observe: "观测图是盾牌座方向的野鸭星团局部。图中密集的星点来自一个星团，航图中标亮的是尺度大得多的整段旋臂。", observeEn: "The observation shows part of the Wild Duck Cluster in the direction of Scutum. The highlighted spiral segment spans a much larger scale." },
-    { id: "sagittarius", name: "人马—船底臂", english: "Sagittarius–Carina Arm", anchor: [26, .8, -14], distance: 40,
+    { id: "sagittarius", name: "人马—船底臂", english: "Sagittarius–Carina Arm",
       summary: "从太阳的位置看，人马—船底臂在近侧比猎户支臂更靠近银心。沿这条旋臂方向有多处电离气体和恒星形成区。年轻恒星发出的紫外线能照亮云气，也会侵蚀分子云边缘，留下创生之柱一类结构。",
       summaryEn: "From the Sun, the near side of the Sagittarius–Carina Arm lies inward of the Orion Spur. Many ionized clouds and stellar nurseries are found in this direction. Ultraviolet light from young stars illuminates the gas and erodes molecular cloud edges, sculpting structures such as the Pillars of Creation.",
       observe: "对照创生之柱观测图，暗柱是较密的气体和尘埃，发亮边缘显示周围恒星对其表面的照射。", observeEn: "In the Pillars image, the dark columns are dense gas and dust. Their bright edges reveal illumination by surrounding stars." },
+    { id:"norma", name:"矩尺臂", english:"Norma Arm",
+      summary:"矩尺臂位于银河内区。靠近太阳一侧的测距点显示，它的走向在银心方位角约 18° 处发生变化。",
+      summaryEn:"The inner Norma arm changes pitch near a Galactocentric azimuth of 18°.",
+      observe:"沿虚线可追踪一条可能连接外臂的路径。银河背面的连接方式仍有不确定性。",
+      observeEn:"The dashed path to the Outer arm is a possible far-side connection." },
+    { id:"outer", name:"外臂", english:"Outer Arm",
+      summary:"在太阳朝向的银河外盘，外臂位于英仙臂以外。年轻恒星形成区的射电视差给出了部分臂段的位置。",
+      summaryEn:"Beyond Perseus, radio parallaxes of young star-forming regions constrain part of the Outer arm.",
+      observe:"对照科学航图的实线与虚线，查看测距覆盖区和模型延伸区。",
+      observeEn:"Compare the solid parallax span with the dashed extrapolation in the science atlas." },
   ].map(region => {
     const picture = galaxyTargets.find(object => object.id === regionIllustrations[region.id]);
-    const arm = GALAXY_ARMS[atlasCurves[region.id]];
-    const radius = region.id === "sagittarius" ? 42 : Math.hypot(region.anchor[0], region.anchor[2]);
-    const angle = arm ? galaxyArmAngle(arm, radius) : 0;
+    const arm = GALAXY_ARMS.find(a => a.id === region.id);
+    const sample = arm && armSample(arm, arm.label);
     return {
-      ...region, arm, radius,
-      position: arm ? new THREE.Vector3(radius * Math.cos(angle), region.anchor[1], radius * Math.sin(angle)) : new THREE.Vector3(...region.anchor),
+      ...region, arm,
+      position: sample ? new THREE.Vector3(sample.x, 0, sample.z) : new THREE.Vector3(...region.anchor),
       photo: picture?.photo, caption: picture?.caption, captionEn: picture?.captionEn, credit: picture?.credit,
     };
   });
+  const scienceButton = document.querySelector("#science-toggle");
+  const scienceKey = document.querySelector("#science-key");
+  let scienceAtlas = null;
+  let scienceVisible = false;
+  let catalogBeforeScience = false;
+  scienceButton.addEventListener("click", () => {
+    scienceVisible = !scienceVisible;
+    if (scienceVisible) {
+      if (activeStar) broadView();
+      catalogBeforeScience = !catalog.hidden;
+      setCatalogOpen(false);
+      if (!scienceAtlas) {
+        scienceAtlas = createScienceAtlas(solarPoint, rainyPixel.position, galaxyTargets);
+        scene.add(scienceAtlas);
+      }
+    } else if (catalogBeforeScience) setCatalogOpen(true);
+    scienceButton.setAttribute("aria-pressed", String(scienceVisible));
+    updateMap();
+  });
+
+  function scienceLegend(en) {
+    scienceButton.textContent = en ? "Science atlas" : "科学航图";
+    document.querySelector("#science-arms").replaceChildren(...GALAXY_ARMS.map(arm => {
+      const region = regions.find(r => r.arm === arm);
+      const key = document.createElement("button");
+      key.type = "button";
+      key.dataset.arm = arm.id;
+      key.style.setProperty("--arm", arm.color);
+      key.textContent = en ? region.english.replace(" Arm","") : region.name;
+      key.addEventListener("click", () => selectRegion(region));
+      return key;
+    }));
+    document.querySelector("#science-lines").textContent = en
+      ? "Solid: parallax span · Dashed: extension · Band: ±1σ"
+      : "实线为视差覆盖段，虚线为模型延伸。色带表示 ±1σ 模型臂宽。";
+    document.querySelector("#science-data").textContent = en
+      ? "Rings every 5 kpc · Arrow: rotation · Pink: star-forming regions"
+      : "银心环距 5 kpc · 箭头示自转方向 · 粉色标出恒星形成区";
+    const beta = SUN_ANGLE - Math.atan2(rainyPixel.position.z, rainyPixel.position.x);
+    const d = solarPoint.distanceTo(rainyPixel.position) * lightYearsPerUnit / GALACTIC_FRAME.lyPerKpc;
+    document.querySelector("#science-route").textContent = (en ? "Sun → Rainy" : "太阳 → 星源") +
+      "  ·  " + d.toFixed(2) + " kpc  ·  β " + (beta/DEG).toFixed(2) + "°";
+  }
   const solarRegion = regions.find(region => region.solar);
   const closeup = createTargetView(scene, renderer.capabilities.isWebGL2, () => { needsRender = true; });
 
@@ -739,7 +790,7 @@ function startGalaxy() {
     return new THREE.Vector3(132 * Math.cos(angle), 0, 132 * Math.sin(angle));
   });
   const labelBounds = new Map();
-  const labelObstacles = [catalog, catalogToggle, document.querySelector("#rainy-go"), targetPanel, dossierRestore, pictureSettings, audioPanel].filter(Boolean);
+  const labelObstacles = [catalog, catalogToggle, scienceButton, scienceKey, document.querySelector("#rainy-go"), targetPanel, dossierRestore, pictureSettings, audioPanel].filter(Boolean);
   // Each band gives the fully visible and fully hidden distances.
   const labelBands = [[125, 245], [72, 182], [34, 110]];
   // On the overview, prefer targets separated in Galactic position.
@@ -818,6 +869,7 @@ function startGalaxy() {
   });
   function setCatalogOpen(open) {
     catalog.hidden = !open;
+    scienceKey.hidden = !scienceVisible || open || !!activeStar;
     catalogToggle.setAttribute("aria-expanded", String(open));
     needsRender = true;
   }
@@ -890,6 +942,17 @@ function startGalaxy() {
         [isEn ? "Galactic coordinates" : "银经／银纬", `${longitude}° / ${latitude}°`],
         ...(pixel ? [] : [[isEn ? "Atlas distance" : "航图采用距离", isEn ? `approx. ${lightYears.toLocaleString("en-US")} ly` : `约 ${lightYears.toLocaleString("zh-CN")} 光年`]]),
         ...facts,
+      ];
+    }
+    if (targetObj.arm) {
+      const [lo,hi,kink,r,p1,p2,w] = targetObj.arm.fit;
+      facts = [
+        [isEn ? "Parallax span β" : "视差覆盖 β", lo+"° … "+hi+"°"],
+        [isEn ? "Reference β" : "参考方位角", kink+"°"],
+        [isEn ? "Radius" : "参考半径", r+" kpc"],
+        [isEn ? "Pitch" : "螺距角", p1+"° / "+p2+"°"],
+        [isEn ? "Width σ" : "参考臂宽 σ", w+" kpc"],
+        [isEn ? "Model" : "模型", "Reid et al. 2019 · Table 2"],
       ];
     }
     document.querySelector("#target-facts").replaceChildren(...facts.flatMap(([key, value]) => {
@@ -971,6 +1034,7 @@ function startGalaxy() {
   }
 
   const catalogTargetIds = {
+    norma: [], outer: [],
     perseus: ["double_cluster", "w3", "ngc7538", "w49"],
     core: ["sgr"],
     orion: [
@@ -1002,7 +1066,7 @@ function startGalaxy() {
     panel.id = "catalog-submenu-" + id;
     panel.setAttribute("role", "group");
     panel.setAttribute("aria-labelledby", heading.id);
-    heading.setAttribute("aria-controls", panel.id);
+    if (objects.length) heading.setAttribute("aria-controls", panel.id);
     heading.addEventListener("click", () => {
       if (region) selectRegion(region);
       else {
@@ -1042,8 +1106,9 @@ function startGalaxy() {
     for (const { id, groupLabel, region, heading, panel, rows } of catalogBranches) {
       const expanded = region ? region === selectedRegion : extraCatalogGroup === id;
       if (!expanded && panel.contains(document.activeElement)) heading.focus({ preventScroll: true });
-      heading.setAttribute("aria-expanded", String(expanded));
-      panel.hidden = !expanded;
+      if (rows.length) heading.setAttribute("aria-expanded", String(expanded));
+      else heading.setAttribute("aria-pressed", String(expanded));
+      panel.hidden = !expanded || !rows.length;
       if (translate) heading.textContent = region ? (isEn ? region.english : region.name) : t(groupLabel);
       for (const { object, button, name, type } of rows) {
         if (object === (previewTarget ?? activeStar)) button.setAttribute("aria-current", "true");
@@ -1074,7 +1139,10 @@ function startGalaxy() {
   }
 
   function updateMap() {
-    const displayMap = hudVisible && showLabels;
+    scienceKey.hidden = !scienceVisible || !catalog.hidden || !!activeStar;
+    for (const button of scienceKey.querySelectorAll("button")) {
+      button.setAttribute("aria-pressed", String(button.dataset.arm === selectedRegion?.id));
+    }
     neighborGalaxies.group.visible = showNeighborGalaxies && !activeStar;
     neighborsToggle.setAttribute("aria-pressed", String(showNeighborGalaxies));
     viewport.dataset.level = activeStar ? "object" : "galaxy";
@@ -1388,7 +1456,10 @@ function startGalaxy() {
   };
 
   viewButtons.forEach(button => button.addEventListener("click", () => selectView(button.dataset.view)));
-  catalogSpace.addEventListener("change", event => setCatalogOpen(event.matches));
+  catalogSpace.addEventListener("change", event => {
+    catalogBeforeScience = event.matches;
+    setCatalogOpen(!scienceVisible && event.matches);
+  });
   setCatalogOpen(catalogSpace.matches);
   catalogToggle.addEventListener("click", () => setCatalogOpen(catalog.hidden));
   function setHudVisible(visible) {
@@ -1434,6 +1505,7 @@ function startGalaxy() {
     window.galaxyLang = lang;
     try { localStorage.setItem("galaxy_lang", lang); } catch {}
     document.documentElement.lang = lang === "en" ? "en" : "zh-CN";
+    scienceLegend(lang === "en");
     gridButton.textContent = lang === "en" ? "Grid" : "坐标网格";
     gridButton.title = lang === "en" ? "Sun-centered distance rings and Galactic longitude" : "以太阳为原点的距离环和银经";
     const orbitLabel = lang === "en" ? "Galaxy auto-rotation speed" : "银河自动旋转速度";
@@ -2065,6 +2137,12 @@ function startGalaxy() {
     if (!seen.has(rainyPixel)) place(rainyPixel, 1, { side: -1, offset: -32 });
     if (!rainyPixel.marker.hidden) rainyPixel.cross.style.display = "";
     if (activeStar) return;
+    if (scienceVisible) {
+      if (!seen.has(sun)) place(sun, 1, {side:1,offset:-32});
+      if (selectedRegion) place(selectedRegion, 1);
+      for (const item of allLabels) if (!seen.has(item)) hideLabel(item);
+      return;
+    }
     place(galaxyLabel, smooth(apparentDistance, 260, 320));
     const armOpacity = smooth(apparentDistance, 66, 142);
     if (selectedRegion) place(selectedRegion, 1);
@@ -2192,6 +2270,7 @@ function startGalaxy() {
     closeup.group.visible = inTargetView || nearSystem > .15;
     if (closeup.group.visible) closeup.update(camera, reducedMotion.matches ? 0 : now / 1000, gl.drawingBufferHeight);
     closeup.positionPlanetLabels(camera, width, height, currentLanguage === "en", hudVisible && showLabels && inTargetView);
+    if (scienceAtlas) scienceAtlas.visible = scienceVisible && hudVisible && !activeStar;
     atlasGrid.update(camera, width, height, gridVisible && hudVisible && !activeStar, apparentDistance > 88 && width > 700);
     updateAtlasScale();
     renderLabels(apparentDistance);

@@ -6,6 +6,7 @@ const vm = require("node:vm");
 const THREE = require("../resources/vendor/three.min.js");
 const read = name => fs.readFileSync("resources/" + name + ".js", "utf8");
 const context = vm.createContext({ THREE });
+vm.runInContext(read("spiral-model"),context);
 const source = read("galaxy");
 const origin = source.match(/const solarPoint = (new THREE.Vector3\([^)]+\))/)[1];
 const { sun, point, pixel } = vm.runInContext(read("galaxy-targets") +
@@ -41,11 +42,4 @@ const scenePhi = Math.atan2(y, Math.hypot(sun.x,sun.z)*kpc-x)*180/Math.PI;
 near(scenePhi, -16.5, .2);
 assert.equal(pixel.model,"nebula");
 assert.match(source,/sagittarius: \[[^\]]*"rainy"/);
-const arm = vm.runInContext(read("galaxy-volume") + "\nGALAXY_ARMS[2]", context);
-const distance = vm.runInContext("galaxyArmAngle",context);
-let gap = Infinity;
-for (let r=arm.start;r<arm.end;r+=.01) {
-  const angle=distance(arm,r);
-  gap=Math.min(gap,Math.hypot(point.x-r*Math.cos(angle),point.z-r*Math.sin(angle)));
-}
-console.log({position:point.toArray(),x,y,z,phi,scenePhi,radius,armGap:gap,width:arm.width});
+console.log({position:point.toArray(),x,y,z,phi,scenePhi,radius});
