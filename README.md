@@ -4,7 +4,7 @@
 > **Real-time 3D Milky Way & Embedded Solar System Explorer**
 
 [![Live Demo](https://img.shields.io/badge/在线体验-Cloudflare_Pages-f38020?style=for-the-badge&logo=cloudflare&logoColor=white)](https://milky-way-simulator.pages.dev/)
-[![Version](https://img.shields.io/badge/Version-v1.14.0-e2bd88?style=for-the-badge)](#)
+[![Version](https://img.shields.io/badge/Version-v1.15.0-e2bd88?style=for-the-badge)](#)
 [![Tech](https://img.shields.io/badge/Three.js-WebGL2-049ef4?style=for-the-badge&logo=three.js&logoColor=white)](#)
 [![Platform](https://img.shields.io/badge/Web_%26_Windows_x64-WebView2-0078d4?style=for-the-badge)](#)
 
@@ -21,6 +21,12 @@
 
 ---
 
+## 星源 · Rainy's Adopted Pixel
+
+在「我的宇宙坐标」中飞往 Gum 31，或单击全景淡金色标签阅读档案，双击飞临。选择「从太阳系出发」沿太阳到星源的方向接近。档案包含 [NASA Roman 活动](https://your-pixel-in-roman.sciencecloud.nasa.gov/)入口、认领证书和 84″ 定位图。金环标记的是发光气体的位置，约 250 AU 是像素投影尺度。
+
+[查看全景](verification/rainy-overview.png) · [查看星源](verification/rainy-close.png) · [坐标与验收说明](verification/rainy.md)
+
 ## 二、核心特性
 
 ### 1. 电影级银河全景与离线后处理
@@ -29,7 +35,7 @@
 - **近邻星系远景**（[`resources/galaxy-neighbors.js`](resources/galaxy-neighbors.js)）：离线绘制 512² 仙女座星系（M31 含伴星系 M32 / M110）、三角座星系（M33）与大小麦哲伦云。
 
 ### 2. 全系天体三维特写与雕刻体积星云
-- **纯三维雕刻体积星云引擎**（[`resources/nebula-view.js`](resources/nebula-view.js)）：本地生成常驻显存的 64³ 四通道无缝三维噪声纹理，通过三倍频域扭曲采样、光电离金边逆光光照与自适应分辨率体积通道，驱动 **11 座星云**（创生之柱、猎户座大星云、船底座宇宙峭壁、海山二、北美洲星云、欧米茄星云、W3、NGC 7538、W43、W49A、G007）实现 360° 真三维浏览。
+- **纯三维雕刻体积星云引擎**（[`resources/nebula-view.js`](resources/nebula-view.js)）：本地生成常驻显存的 64³ 四通道无缝三维噪声纹理，通过三倍频域扭曲采样、光电离金边逆光光照与自适应分辨率体积通道，驱动 **12 个星云视景**（星源、创生之柱、猎户座大星云、船底座宇宙峭壁、海山二、北美洲星云、欧米茄星云、W3、NGC 7538、W43、W49A、G007）实现 360° 真三维浏览。
 - **致密天体与恒星特写**（[`resources/target-view.js`](resources/target-view.js)）：
   - **黑洞**（人马座 A*、天鹅座 X-1）：黑体温度梯度湍流吸积盘、相对论多普勒增亮、爱因斯坦光子环与引力透镜光弧（天鹅座 X-1 附带微类星体极区喷流）。
   - **脉冲星**（蟹状星云脉冲星、船帆座脉冲星）：中子星核、三维发光偶极磁力线、极区喷流与青紫同步辐射风环面。

@@ -1,7 +1,32 @@
 "use strict";
 
 // Approximate heliocentric distance (light-years), Galactic longitude and latitude (degrees).
+const pixelFacts = [
+  ["NASA 像素", "NASA pixel", "00255563"],
+  ["性质", "Type", "电离氢区 · H II", "H II region"],
+  ["距地球", "From Earth", "约 7500 光年（2.30 kpc，推定）", "≈ 7,500 ly (2.30 kpc, estimated)"],
+  ["赤经 J2000", "RA J2000", "10h 38m 23.77s"],
+  ["赤纬 J2000", "Dec J2000", "−58° 44′ 51.3″"],
+  ["距银心", "From core", "≈ 7.79 kpc"],
+  ["投影尺度", "Projected size", "≈ 250 AU"],
+  ["认领日期", "Adopted", "2026.12.10"],
+  ["观测设备", "Telescope", "Nancy Grace Roman Space Telescope"],
+  ["Proposal ID", "Proposal ID", "1059"],
+];
+const rainyPixel = {
+  id: "rainy", name: "Rainy 的认领区域", english: "Rainy's Adopted Pixel",
+  type: "电离氢区", typeEn: "H II region", model: "nebula", color: 0xead385,
+  labelPriority: 1, coordinates: [2.30 * 3261.56, 286.40, -.21],
+  constellation: "船底座星云复合体", constellationEn: "Carina Nebula Complex",
+  story: "船底—人马臂 · Gum 31 / NGC 3324 附近。金环标出发光气体的位置，周围星云为艺术模拟，环的大小不代表像素尺度。",
+  storyEn: "Sagittarius–Carina Arm · Gum 31 near NGC 3324. The ring locates glowing gas in an artistic reconstruction. Its size is symbolic.",
+  photo: "rainy-field.png", caption: "全幅定位与 84″ 局部图 · 红圈为认领像素",
+  captionEn: "Full field and 84″ detail · adopted pixel in red", credit: "Roman / MUSE",
+  facts: pixelFacts.map(([key, , value]) => [key, value]),
+  factsEn: pixelFacts.map(([, key, value, english]) => [key, english ?? value]),
+};
 const galaxyTargets = [
+  rainyPixel,
   {
     id: "sgr",
     name: "人马座 A*",
@@ -664,6 +689,10 @@ const galaxyTargets = [
   },
 ];
 
+/**
+ * @param {THREE.Vector3} origin
+ * @param {number[]} coordinates Distance (ly), longitude and latitude (degrees).
+ */
 function galacticPosition(origin, [lightYears, longitude, latitude]) {
   const towardCenter = new THREE.Vector3(-origin.x, 0, -origin.z).normalize();
   const east = new THREE.Vector3(-towardCenter.z, 0, towardCenter.x);

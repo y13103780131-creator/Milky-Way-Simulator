@@ -53,6 +53,7 @@
   </main>
   <div class="catalog-dock">
     <button id="catalog-toggle" class="panel-toggle" type="button" aria-controls="catalog" aria-expanded="false">探索目录</button>
+    <button id="rainy-go" class="panel-toggle" type="button">我的宇宙坐标</button>
     <aside id="catalog" class="panel" aria-labelledby="catalog-title" hidden>
       <h2 id="catalog-title">银河区域</h2>
       <nav id="catalog-items" aria-label="探索目标"></nav>
@@ -84,10 +85,25 @@
             <span class="solar-entry-arrow" aria-hidden="true">➔</span>
           </button>
         </div>
+        <section id="rainy-memory" hidden>
+          <h3>星源 · My Little Pixel in the Universe</h3>
+          <button id="rainy-trip" type="button">从太阳系出发</button>
+          <button id="rainy-home" type="button">银河全景</button>
+          <p lang="zh-CN">在浩瀚的银河系中，有一小片孕育星辰的星云，与我建立了奇妙的羁绊。</p>
+          <p>它距离地球约7500光年。</p>
+          <p>我认领的不是一颗星，而是一片孕育星辰的地方。</p>
+          <p>星河浩瀚，心有所系。</p>
+          <footer>Rainy Yang<br>2026.12.10<br><br>NASA Roman Space Telescope<br>Pixel No.00255563</footer>
+          <a href="https://your-pixel-in-roman.sciencecloud.nasa.gov/" target="_blank" rel="noopener noreferrer">NASA · Your Pixel in Roman ↗</a>
+        </section>
         <dl id="target-facts"></dl>
         <figure>
           <button id="enlarge-observation" type="button" aria-label="查看大图"><img id="target-photo" alt=""></button>
           <figcaption id="target-credit"></figcaption>
+        </figure>
+        <figure id="rainy-certificate" hidden>
+          <button type="button"><img loading="lazy" src="observations/rainy-certificate.jpg" alt="NASA Roman · Pixel No.00255563"></button>
+          <figcaption>NASA Roman · Pixel No.00255563</figcaption>
         </figure>
         <figure id="region-diagram" hidden>
           <button id="enlarge-region" type="button" aria-label="放大银河结构图"><img id="region-illustration" alt=""></button>
@@ -224,7 +240,7 @@
       <div class="help-heading"><h2 id="about-title">关于银河系漫游模拟器</h2><button type="button" id="close-about" aria-label="关闭">×</button></div>
       <div class="eyebrow" id="about-eyebrow">ABOUT / 关于</div>
       <p class="about-meta">
-        <strong id="about-ver-label">版本：</strong> <span id="about-version">V1.14.0</span><br>
+        <strong id="about-ver-label">版本：</strong> <span id="about-version">V1.15.0</span><br>
         <strong id="about-date-label">发布日期：</strong> <span>2026年11月25日</span><br>
         <strong id="about-author-label">作者：</strong> <span>Rainy Yang</span><br>
         <strong id="about-email-label">邮箱：</strong> <span class="author-email">yj0928230@gmail.com</span>

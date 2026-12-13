@@ -6,8 +6,8 @@ using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
-[assembly: AssemblyVersion("1.14.0.0")]
-[assembly: AssemblyFileVersion("1.14.0.0")]
+[assembly: AssemblyVersion("1.15.0.0")]
+[assembly: AssemblyFileVersion("1.15.0.0")]
 [assembly: AssemblyTitle("银河系漫游模拟器")]
 [assembly: AssemblyProduct("银河系漫游模拟器")]
 [assembly: AssemblyDescription("银河航图 Windows 桌面版")]
@@ -17,6 +17,7 @@ internal sealed class GalaxyWindow : Form
     private const string AppTitle = "银河系漫游模拟器";
     private const string HostName = "milky-way-atlas.example";
     private const string Origin = "https://" + HostName;
+    private const string RomanLink = "https://your-pixel-in-roman.sciencecloud.nasa.gov/";
     private const string AuthorZhiLink = "https://www.zhihu.com/profile/yang-jian-hui-57-71?zh_hide_nav_bar=true&qrcode=1&share_code=fFyIGY7fFZCS";
     private static readonly string ResourcesDirectory =
         Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "resources");
@@ -81,17 +82,17 @@ internal sealed class GalaxyWindow : Form
             browser.NewWindowRequested += (source, request) =>
             {
                 request.Handled = true;
-                if (!request.IsUserInitiated || request.Uri != AuthorZhiLink) return;
+                if (!request.IsUserInitiated || (request.Uri != AuthorZhiLink && request.Uri != RomanLink)) return;
                 try
                 {
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(AuthorZhiLink)
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(request.Uri)
                     {
                         UseShellExecute = true
                     });
                 }
                 catch (System.ComponentModel.Win32Exception)
                 {
-                    MessageBox.Show(this, "无法打开默认浏览器，请扫描二维码访问作者主页。", AppTitle,
+                    MessageBox.Show(this, "无法打开默认浏览器，请手动访问 " + request.Uri, AppTitle,
                         MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
             };

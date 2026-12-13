@@ -66,6 +66,16 @@ const NEBULA_PROFILES = {
       [0., 0., .18, 1.24, [.96, .98, 1.0]],
     ],
   },
+  // Reuse the NGC 3324 ionization front with a warmer palette and sparse surroundings.
+  rainy: {
+    modelId: 4, boundRadius: 5.2, seed: 5.63,
+    lightDir: [-.32, .87, -.37],
+    gasA: [.74, .19, .08], gasB: [.93, .60, .32],
+    dustCore: [.052, .012, .007], dustEdge: [.68, .22, .08],
+    rimCol: [1.18, .68, .29], dustAbs: [1.6, 2.4, 3.4],
+    exposure: .76, starCount: 84, bgStarCount: 134,
+    knots: [[-1.8, 1.28, -.4, .75, [1, .89, .72]], [1.45, 1.58, .24, .62, [.86, .93, 1]]],
+  },
   carina: {
     modelId: 4,
     boundRadius: 5.2,

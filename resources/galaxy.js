@@ -568,13 +568,24 @@ function startGalaxy() {
     if (isCelestial) line.classList.add("celestial-line");
     const dot = document.createElementNS(svgNS, "circle");
     dot.classList.add("leader-dot");
+    if (item === rainyPixel) {
+      line.classList.add("pixel-line");
+      dot.classList.add("pixel-ring");
+      const cross = document.createElementNS(svgNS, "path");
+      cross.setAttribute("d", "M-16 0H-3 M3 0H16 M0 -16V-3 M0 3V16");
+      cross.classList.add("pixel-cross");
+      item.cross = cross;
+    }
     if (isCelestial) dot.classList.add("celestial-dot");
     if (item.distant) {
       line.classList.add("distant-line");
       dot.classList.add("distant-dot");
     }
     dot.setAttribute("r", isCelestial ? "2.6" : "2.8");
-    if (leaderLinesSvg) leaderLinesSvg.append(line, dot);
+    if (leaderLinesSvg) {
+      leaderLinesSvg.append(line, dot);
+      if (item.cross) leaderLinesSvg.append(item.cross);
+    }
     item.leaderLine = line;
     item.leaderDot = dot;
 
@@ -646,7 +657,10 @@ function startGalaxy() {
       flyToTarget(object);
       return;
     }
-    if (activeStar === object) return;
+    if (activeStar === object) {
+      if (object === rainyPixel) profile.open = true;
+      return;
+    }
     previewTarget = object;
     updateMap();
   }
@@ -681,6 +695,7 @@ function startGalaxy() {
     btn.type = "button";
     btn.className = "map-marker celestial-green-marker" + (object.distant ? " distant-marker" : "");
     btn.textContent = object.name;
+    if (object === rainyPixel) btn.classList.add("pixel-label");
     btn.hidden = true;
     btn.addEventListener("click", () => handleCelestialInteraction(object));
     btn.addEventListener("dblclick", event => {
@@ -724,7 +739,7 @@ function startGalaxy() {
     return new THREE.Vector3(132 * Math.cos(angle), 0, 132 * Math.sin(angle));
   });
   const labelBounds = new Map();
-  const labelObstacles = [catalog, catalogToggle, targetPanel, dossierRestore, pictureSettings, audioPanel].filter(Boolean);
+  const labelObstacles = [catalog, catalogToggle, document.querySelector("#rainy-go"), targetPanel, dossierRestore, pictureSettings, audioPanel].filter(Boolean);
   // Each band gives the fully visible and fully hidden distances.
   const labelBands = [[125, 245], [72, 182], [34, 110]];
   // On the overview, prefer targets separated in Galactic position.
@@ -811,6 +826,10 @@ function startGalaxy() {
   function updateDossier(object) {
     const targetObj = object ?? selectedRegion ?? galaxyOverview;
     if (dossierTarget === targetObj && dossierLang === currentLanguage) return;
+    const pixel = targetObj === rainyPixel;
+    document.querySelector("#rainy-memory").hidden = !pixel;
+    document.querySelector("#rainy-certificate").hidden = !pixel;
+    targetPanel.classList.toggle("pixel-panel", pixel);
     dossierTarget = targetObj;
     dossierLang = currentLanguage;
     dossier.hidden = !targetObj;
@@ -821,7 +840,7 @@ function startGalaxy() {
       solarEntryBox.hidden = !targetObj?.solar;
     }
     if (!targetObj) return;
-    if (window.innerWidth <= 940) profile.open = Boolean(targetObj?.solar);
+    if (window.innerWidth <= 940) profile.open = pixel || Boolean(targetObj?.solar);
     else profile.open = targetObj !== galaxyOverview;
     updateInfoLabel();
     profile.closest(".details").scrollTop = 0;
@@ -869,7 +888,7 @@ function startGalaxy() {
       facts = [
         [isEn ? "Sky region" : "天区", isEn ? targetObj.constellationEn : targetObj.constellation],
         [isEn ? "Galactic coordinates" : "银经／银纬", `${longitude}° / ${latitude}°`],
-        [isEn ? "Atlas distance" : "航图采用距离", isEn ? `approx. ${lightYears.toLocaleString("en-US")} ly` : `约 ${lightYears.toLocaleString("zh-CN")} 光年`],
+        ...(pixel ? [] : [[isEn ? "Atlas distance" : "航图采用距离", isEn ? `approx. ${lightYears.toLocaleString("en-US")} ly` : `约 ${lightYears.toLocaleString("zh-CN")} 光年`]]),
         ...facts,
       ];
     }
@@ -959,7 +978,7 @@ function startGalaxy() {
       "orion", "vela", "north_america", "vy_cma", "cygnus",
     ],
     scutum: ["uy_scuti", "m11", "w43", "rsgc1", "rsgc2", "g007"],
-    sagittarius: ["eagle", "m17", "carina", "eta_car"],
+    sagittarius: ["rainy", "eagle", "m17", "carina", "eta_car"],
   };
   const assignedTargetIds = new Set(Object.values(catalogTargetIds).flat());
   const catalogTargetById = new Map(allCelestialTargets.map(object => [object.id, object]));
@@ -1156,7 +1175,17 @@ function startGalaxy() {
     updateMap();
   }
 
-  function flyToTarget(object) {
+  const certificate = document.querySelector("#rainy-certificate");
+  certificate.querySelector("button").addEventListener("click", () =>
+    openDossierImage(certificate.querySelector("img"), certificate.querySelector("figcaption")));
+  const pixelGo = document.querySelector("#rainy-go");
+  const pixelTrip = document.querySelector("#rainy-trip");
+  const pixelHome = document.querySelector("#rainy-home");
+  pixelGo.addEventListener("click", () => flyToTarget(rainyPixel));
+  pixelHome.addEventListener("click", broadView);
+  pixelTrip.addEventListener("click", () => flyToTarget(rainyPixel, true));
+
+  function flyToTarget(object, fromSun = false) {
     if (object.distant) {
       locateNeighbor(object);
       return;
@@ -1168,6 +1197,37 @@ function startGalaxy() {
       previousMapView = { heading, elevation, distance, roll, target: target.clone() };
     }
     activeStar = object;
+    if (object === rainyPixel) {
+      if (!showLabels) mapToggle.click();
+      if (!catalogSpace.matches) setCatalogOpen(false);
+      profile.open = true;
+      targetPanel.scrollTop = 0;
+      // With the look-at fixed on Gum 31, the camera's radial offset starts at the Sun.
+      const offset = solarPoint.clone().sub(object.position);
+      const pose = {
+        heading: fromSun ? Math.atan2(offset.x, offset.z) : heading,
+        elevation: fromSun ? Math.asin(offset.y / offset.length()) : .17,
+        roll: 0, target: object.position,
+      };
+      object.presentationAngle = pose.heading;
+      closeup.setTarget(object);
+      const arrive = () => {
+        setDossierDismissed(false);
+        profile.open = true;
+        needsRender = true;
+      };
+      if (fromSun) {
+        startFlight({ ...pose, distance: offset.length() }, "departure", () => {
+          startFlight({ ...pose, distance: 6.3 }, "voyage", arrive);
+          updateMap();
+        });
+      } else {
+        startFlight({ ...pose, distance: 10.2 * Math.max(1, .66 / camera.aspect) }, "pixel", arrive);
+      }
+      clearView();
+      updateMap();
+      return;
+    }
     object.presentationAngle = heading + .34;
     closeup.setTarget(object);
     startFlight({
@@ -1195,7 +1255,8 @@ function startGalaxy() {
     const crest = begin.target.clone().lerp(destination.target, .5);
     crest.y += route === "cluster" ? Math.min(14, 5 + gap * .09) : Math.min(3, gap * .18);
     const curve = new THREE.QuadraticBezierCurve3(begin.target, crest, destination.target.clone());
-    const duration = route === "cluster" ? 1780 : route === "system" ? 1570 : 1100;
+    const duration = route === "voyage" ? 6200 : route === "pixel" ? 3600 :
+      route === "departure" ? 2400 : route === "cluster" ? 1780 : route === "system" ? 1570 : 1100;
     flight = {
       begin, destination, route, duration, curve, onArrival, start: performance.now(),
     };
@@ -1366,6 +1427,9 @@ function startGalaxy() {
 
   function setLanguage(lang) {
     currentLanguage = lang;
+    pixelGo.textContent = lang === "en" ? "My cosmic coordinates" : "我的宇宙坐标";
+    pixelTrip.textContent = lang === "en" ? "Fly from the Sun" : "从太阳系出发";
+    pixelHome.textContent = lang === "en" ? "Galaxy" : "银河全景";
     neighborsToggle.textContent = t("neighborLayer");
     window.galaxyLang = lang;
     try { localStorage.setItem("galaxy_lang", lang); } catch {}
@@ -1857,6 +1921,11 @@ function startGalaxy() {
     const anchorX = Math.round((projected.x + 1) * width * displayPixelRatio / 2) / displayPixelRatio;
     const anchorY = Math.round((1 - projected.y) * height * displayPixelRatio / 2) / displayPixelRatio;
 
+    // At atlas scale the Carina and Gum 31 anchors can be less than a pixel apart.
+    if (anchors.some(a => (a.pixel || item === rainyPixel) && Math.hypot(anchorX - a.x, anchorY - a.y) < 15)) {
+      hideLabel(item);
+      return;
+    }
     if (!labelBounds.has(marker)) {
       marker.hidden = false;
       const w = marker.offsetWidth;
@@ -1942,7 +2011,7 @@ function startGalaxy() {
 
     if (segments && leaderLine && leaderDot) {
       leaders.push(...segments);
-      anchors.push({ x: anchorX, y: anchorY });
+      anchors.push({ x: anchorX, y: anchorY, pixel: item === rainyPixel });
       if (leaderLine.localName === "polyline") {
         leaderLine.setAttribute("points", [`${anchorX},${anchorY}`, ...segments.map(segment =>
           `${segment.x2},${segment.y2}`)].join(" "));
@@ -1953,6 +2022,7 @@ function startGalaxy() {
       leaderLine.style.opacity = opacity.toFixed(3);
       leaderLine.style.display = "";
 
+      item.cross?.setAttribute("transform", `translate(${anchorX} ${anchorY})`);
       leaderDot.setAttribute("cx", anchorX);
       leaderDot.setAttribute("cy", anchorY);
       leaderDot.style.opacity = opacity.toFixed(3);
@@ -1971,7 +2041,8 @@ function startGalaxy() {
 
   function renderLabels(apparentDistance) {
     const allLabels = [galaxyLabel, ...regions, ...labeledObjects];
-    if (!hudVisible || !showLabels || activeStar) {
+    rainyPixel.cross.style.display = "none";
+    if (!hudVisible || !showLabels || (activeStar && activeStar !== rainyPixel)) {
       allLabels.forEach(hideLabel);
       return;
     }
@@ -1989,7 +2060,11 @@ function startGalaxy() {
       seen.add(item);
       placeLabel(item, opacity, occupied, leaders, anchors, callout);
     };
+    if (activeStar) allLabels.forEach(hideLabel);
     if (previewTarget) place(previewTarget, 1);
+    if (!seen.has(rainyPixel)) place(rainyPixel, 1, { side: -1, offset: -32 });
+    if (!rainyPixel.marker.hidden) rainyPixel.cross.style.display = "";
+    if (activeStar) return;
     place(galaxyLabel, smooth(apparentDistance, 260, 320));
     const armOpacity = smooth(apparentDistance, 66, 142);
     if (selectedRegion) place(selectedRegion, 1);
@@ -2000,7 +2075,7 @@ function startGalaxy() {
     const widthBudget = width < 620 ? 3 : width < 920 ? 4 : 5;
     const limit = widthBudget + Math.round((width < 620 ? 2 : 4) * (1 - smooth(apparentDistance, 90, 240)));
     const overview = smooth(apparentDistance, 105, 170);
-    let visible = previewTarget && !previewTarget.marker.hidden ? 1 : 0;
+    let visible = [...seen].filter(item => item.coordinates && !item.marker.hidden).length;
     const distanceOpacity = (object) => {
       const [near, far] = labelBands[labelPriority(object) - 1];
       const range = Math.max(apparentDistance, camera.position.distanceTo(object.position) / scale);
