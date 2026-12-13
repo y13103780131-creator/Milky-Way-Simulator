@@ -15,6 +15,7 @@
   <script defer src="atlas-overlay.js"></script>
   <script defer src="galaxy-neighbors.js"></script>
   <script defer src="nebula-view.js"></script>
+  <script defer src="black-hole.js"></script>
   <script defer src="target-view.js"></script>
   <script defer src="galaxy-audio.js"></script>
   <script defer src="music-info.js"></script>
@@ -78,6 +79,11 @@
         <span class="target-fly-arrow" aria-hidden="true">↗</span>
       </button>
       <p id="target-fly-hint" class="target-fly-hint">提示：双击或再次点击航图标签也可直接飞往</p>
+    </div>
+    <div id="lens-views" hidden>
+      <button type="button" data-lens="cinema">掠盘</button>
+      <button type="button" data-lens="oblique">斜上方</button>
+      <button type="button" data-lens="pole">极轴</button>
     </div>
     <details class="profile-info">
       <summary id="target-info-label" class="profile-summary"><span class="profile-label-text">全域图文资料</span><span class="expand-hint">点击查看详细介绍 ▾</span></summary>
@@ -248,7 +254,7 @@
       <div class="help-heading"><h2 id="about-title">关于银河系漫游模拟器</h2><button type="button" id="close-about" aria-label="关闭">×</button></div>
       <div class="eyebrow" id="about-eyebrow">ABOUT / 关于</div>
       <p class="about-meta">
-        <strong id="about-ver-label">版本：</strong> <span id="about-version">V1.16.0</span><br>
+        <strong id="about-ver-label">版本：</strong> <span id="about-version">V1.17.0</span><br>
         <strong id="about-date-label">发布日期：</strong> <span>2026年11月25日</span><br>
         <strong id="about-author-label">作者：</strong> <span>Rainy Yang</span><br>
         <strong id="about-email-label">邮箱：</strong> <span class="author-email">yj0928230@gmail.com</span>

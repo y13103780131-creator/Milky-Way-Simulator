@@ -1023,3 +1023,12 @@ body.popover-open .dossier-restore {
   #science-key p { margin:3px 0 0 }
   #science-route { padding-top:3px }
 }
+#lens-views:not([hidden]) { display:grid; grid-template-columns:repeat(3,1fr); margin-top:10px; gap:4px }
+#lens-views button { min-height:30px; font-size:12px; padding:3px 1px; color:#eed2a1 }
+#lens-views button:hover { color:#fff5dc; border-color:#d7ae72 }
+@media(max-width:650px) {
+  #target-panel.lens-panel { max-height:clamp(135px,calc(50dvh - 250px),28dvh); width:calc(100vw - 20px) }
+  #target-panel.lens-panel:has(details[open]) { max-height:27dvh }
+  .lens-panel #lens-views { margin-top:6px }
+  .lens-panel details { margin-top:6px }
+}

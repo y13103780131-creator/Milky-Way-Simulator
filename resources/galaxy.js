@@ -1176,6 +1176,8 @@ function startGalaxy() {
         if (targetFlyHint) targetFlyHint.textContent = t(previewTarget.distant ? "orientNeighborHint" : "flyToTargetHint");
       }
     }
+    lensViews.hidden = activeStar?.model !== "black-hole";
+    targetPanel.classList.toggle("lens-panel", !lensViews.hidden);
     openSolar.hidden = !activeStar?.solar || !!flight;
     openSolar.textContent = t("solarEnter");
     solarShortcut.hidden = !openSolar.hidden;
@@ -1253,6 +1255,31 @@ function startGalaxy() {
   pixelHome.addEventListener("click", broadView);
   pixelTrip.addEventListener("click", () => flyToTarget(rainyPixel, true));
 
+  const lensViews = document.querySelector("#lens-views");
+  function lensPose(object, view = "cinema") {
+    const azimuth = object.presentationAngle;
+    const pole = closeup.getLensPole();
+    const polar = view === "pole";
+    const oblique = view === "oblique";
+    return {
+      heading: polar ? Math.atan2(pole.x,pole.z) : azimuth,
+      elevation: polar ? Math.asin(pole.y) : oblique ? .65 : object.id === "sgr" ? .074 : .19,
+      distance: (polar ? 17.8 : oblique ? 13 : 9.6) * lensScale(camera.aspect),
+      roll: polar ? 0 : -.055, target: object.position,
+    };
+  }
+  function lensScale(aspect) {
+    return Math.max(1,1.15/aspect);
+  }
+  for (const button of lensViews.children) {
+    button.addEventListener("click", () => {
+      if (activeStar?.model !== "black-hole") return;
+      cancelFlight();
+      startFlight(lensPose(activeStar,button.dataset.lens), null);
+      updateMap();
+    });
+  }
+
   function flyToTarget(object, fromSun = false) {
     if (object.distant) {
       locateNeighbor(object);
@@ -1264,6 +1291,7 @@ function startGalaxy() {
     if (!activeStar) {
       previousMapView = { heading, elevation, distance, roll, target: target.clone() };
     }
+    const previousTarget = activeStar;
     activeStar = object;
     if (object === rainyPixel) {
       if (!showLabels) mapToggle.click();
@@ -1296,10 +1324,12 @@ function startGalaxy() {
       updateMap();
       return;
     }
-    object.presentationAngle = heading + .34;
+    if (!closeup.getLensPole() || previousTarget !== object) {
+      object.presentationAngle = heading + .34;
+    }
     closeup.setTarget(object);
-    startFlight({
-      heading: heading + .34, elevation: object.solar ? .52 : object.model === "black-hole" ? .34 : .24,
+    startFlight(object.model === "black-hole" ? lensPose(object) : {
+      heading: heading + .34, elevation: object.solar ? .52 : .24,
       distance: (object.solar ? 15.6 : object.model === "white-dwarf" ? 4.5
         : ["pillars", "nebula"].includes(object.model) ? 12.2 : 8.6)
         * Math.max(1, (object.solar ? 1.48 : 1.06) / camera.aspect),
@@ -1506,6 +1536,8 @@ function startGalaxy() {
     try { localStorage.setItem("galaxy_lang", lang); } catch {}
     document.documentElement.lang = lang === "en" ? "en" : "zh-CN";
     scienceLegend(lang === "en");
+    const angles = lang === "en" ? ["Grazing","Inclined","Polar"] : ["掠盘","斜上方","极轴"];
+    Array.from(lensViews.children).forEach((button,i) => { button.textContent = angles[i]; });
     gridButton.textContent = lang === "en" ? "Grid" : "坐标网格";
     gridButton.title = lang === "en" ? "Sun-centered distance rings and Galactic longitude" : "以太阳为原点的距离环和银经";
     const orbitLabel = lang === "en" ? "Galaxy auto-rotation speed" : "银河自动旋转速度";
@@ -1733,7 +1765,7 @@ function startGalaxy() {
   function zoom(amount) {
     cancelFlight();
     const minimum = activeStar ? (activeStar.solar || activeStar.model === "white-dwarf" ? 2.1 : 4.5) : 12;
-    const maximum = activeStar ? Math.max(28, 17 / camera.aspect)
+    const maximum = activeStar ? Math.max(28, (activeStar.model === "black-hole" ? 21 : 17) / camera.aspect)
       : Math.max(680, 430 / camera.aspect);
     desired.distance = THREE.MathUtils.clamp(desired.distance * Math.exp(amount), minimum, maximum);
   }
@@ -1874,6 +1906,7 @@ function startGalaxy() {
     const canvas = renderer.domElement;
     const bounds = canvas.getBoundingClientRect();
     const oldAspect = camera.aspect;
+    if (activeStar?.model === "black-hole" && width > 940 && bounds.width <= 940) profile.open = false;
     const nextWidth = Math.max(1, bounds.width);
     const nextHeight = Math.max(1, bounds.height);
     if (width !== nextWidth || height !== nextHeight) labelBounds.clear();
@@ -1900,6 +1933,11 @@ function startGalaxy() {
       material.uniforms.maxSize.value = Math.min(limit * pixelsPerCssPixel, pointSizeLimit);
     }
     renderSize.value = `${gl.drawingBufferWidth} × ${gl.drawingBufferHeight}`;
+    if (activeStar?.model === "black-hole" && oldAspect !== camera.aspect) {
+      const framing = flight ? flight.destination : desired;
+      framing.distance = THREE.MathUtils.clamp(framing.distance * lensScale(camera.aspect)/lensScale(oldAspect),
+        4.5,Math.max(28,21/camera.aspect));
+    }
     if (activeView && oldAspect !== camera.aspect) {
       const framingDistance = views[activeView].distance * Math.max(1, 1.26 / camera.aspect);
       if (flight) flight.destination.distance = framingDistance;

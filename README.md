@@ -4,7 +4,7 @@
 > **Real-time 3D Milky Way & Embedded Solar System Explorer**
 
 [![Live Demo](https://img.shields.io/badge/在线体验-Cloudflare_Pages-f38020?style=for-the-badge&logo=cloudflare&logoColor=white)](https://milky-way-simulator.pages.dev/)
-[![Version](https://img.shields.io/badge/Version-v1.16.0-e2bd88?style=for-the-badge)](#)
+[![Version](https://img.shields.io/badge/Version-v1.17.0-e2bd88?style=for-the-badge)](#)
 [![Tech](https://img.shields.io/badge/Three.js-WebGL2-049ef4?style=for-the-badge&logo=three.js&logoColor=white)](#)
 [![Platform](https://img.shields.io/badge/Web_%26_Windows_x64-WebView2-0078d4?style=for-the-badge)](#)
 
@@ -20,6 +20,10 @@
 你可以从银河系全景出发，观察棒旋银心、矩尺、盾牌—半人马、人马—船底、猎户、英仙和外臂六个拟合段、暗尘丝带以及球状星团银晕；点选旋臂或天体阅读带观测出处的双语图文档案；进一步飞临黑洞、脉冲星、红特超巨星、白矮星、疏散星团和三维雕刻星云查看专属特写；飞往太阳后，还可以一键切入内嵌的**太阳系漫游模块**，探索八大行星、卫星系统、小行星带、柯伊伯带与深空探测器。
 
 ---
+
+## 天体特写 · v1.17.0
+
+双击「银河系中心」目录下的「人马座 A*」，进入暖金色吸积盘。右侧「掠盘」「斜上方」「极轴」可切换观察方向，按 H 切换界面。猎户支臂目录下的天鹅座 X-1 保留蓝色喷流。参见[本地实拍与模型说明](verification/visual.md)。
 
 ## 旋臂校准与科学航图 · v1.16.0
 

@@ -39,7 +39,7 @@ const galaxyTargets = [
     color: 16756068,
     fact: "约 400 万倍太阳质量",
     story: "银心恒星 S2 的轨道像一把引力标尺。天文学家通过多年红外跟踪，从它约 16 年的轨道推断中心聚集了约 400 万倍太阳质量。2022 年，事件视界望远镜用分布在全球的射电阵列重建了黑洞的亮环和阴影。",
-    observe: "留意暗中心周围不均匀的亮环。亮环来自黑洞附近的热等离子体，外围光弧是引力弯曲光线的艺术化表现。",
+    observe: "在「掠盘」视角，背面的盘光绕过暗影形成上下两道弧。切换至「极轴」可俯视整个盘面。特写使用非旋转黑洞的薄盘模型，颜色和亮度为艺术化处理。",
     photo: "sgr.jpg",
     caption: "EHT 毫米波观测重建的黑洞阴影",
     credit: "EHT Collaboration",
@@ -48,7 +48,7 @@ const galaxyTargets = [
     constellationEn: "Sagittarius",
     factEn: "Approx. 4.15 million solar masses · Center of Milky Way",
     storyEn: "Infrared monitoring of the star S2 over its roughly 16-year orbit reveals about four million solar masses concentrated at the Galactic Center. In 2022, the Event Horizon Telescope used a global array of radio observatories to reconstruct the bright ring and shadow.",
-    observeEn: "Observe the glowing, uneven ring encircling the central shadow. The radiant halo originates from relativistic hot plasma swirling just outside the photon sphere, while surrounding luminous arcs depict gravitational lensing bending background light rays.",
+    observeEn: "In the grazing view, light from behind the shadow forms two arcs. Switch to Polar to look down on the disk. This non-rotating black hole model uses an illustrative thin disk and color palette.",
     captionEn: "Black hole shadow reconstructed from EHT millimeter-wave observations",
     facts: [
       ["天体类型","超大质量黑洞 (Supermassive Black Hole)"],

@@ -182,12 +182,22 @@ function createTargetView(scene, useVolume, onReady) {
         color *= 1. + (.38 * granuleEdges - .20) * (1. - .60 * surfaceWeight);
         color += mix(tint, vec3(1.0, .92, .70), .48) * facula * .24 * (1. - .45 * surfaceWeight);
 
+        // Coherent convection cells break up the surface of extended red stars.
+        if (isSuper > .5) {
+          float plume = fbm3(p * scale * 1.9 + flow*1.35 + vec3(.027*clock,0.,0.));
+          float seam = abs(noise(p * 13. + flow*3.1 + .6*plume)-.48);
+          float flecks = smoothstep(.43,.92,granular*.28+plume*.67+granuleEdges*.12);
+          float lanes = exp(-seam*20.) * (1.-.55*granuleEdges);
+          color *= (.52+.58*plume+.46*heat) * (1.-.36*lanes);
+          color += vec3(1.,.48,.13)*(.32*flecks+.10*facula)*smoothstep(.25,.73,plume);
+        }
+
         // Authentic limb darkening paired with fiery Fresnel chromosphere rim (100% NaN-safe on D3D11)
         float f = clamp(facing, 0., 1.);
-        float limbDark = .34 + .72 * spow(f, .44);
+        float limbDark = .26 + .83 * spow(f, .56);
         float chromosphere = spow(1. - f, isSuper > .5 ? 4.4 : 3.2);
         vec3 rimColor = isSuper > .5 ? mix(tint, vec3(1.0, .36, .10), .52) : mix(tint * 1.08, vec3(1.0, .78, .38), .62);
-        vec3 finalCol = color * limbDark + rimColor * chromosphere * (isSuper > .5 ? .55 : .68);
+        vec3 finalCol = color * limbDark + rimColor * chromosphere * (isSuper > .5 ? .31 : .55);
         gl_FragColor = vec4(finalCol, 1.);
       }
     `);
@@ -210,7 +220,10 @@ function createTargetView(scene, useVolume, onReady) {
           float plume = smoothstep(.24, .34, r) * exp(-5.2 * max(0., r - .30)) * (.25 + .95 * n2);
           float fade = 1. - smoothstep(.62, .98, r);
           vec3 dustCol = mix(tint * .82, vec3(1.0, .68, .36), smoothstep(.35, .80, n1));
-          float alpha = max(0., (plume * .34 + arc1 * .40 + arc2 * .26) * fade);
+          float silk = fbm3(vec3(dir * 7.5 + vec2(1.8*n1),r*14. - clock*.045));
+          float wisps = smoothstep(.23,.74,silk*.7+n2*.44);
+          float alpha = max(0., (plume * .27 + arc1 * .40 + arc2 * .26) * fade) * (.24+1.16*wisps);
+          dustCol *= vec3(1.,.82,.65);
           gl_FragColor = vec4(dustCol, alpha);
         }
       `);
@@ -247,6 +260,23 @@ function createTargetView(scene, useVolume, onReady) {
     corona.material.uniforms.isSuper = { value: supergiant ? 1.0 : 0.0 };
     corona.material.depthTest = false;
     corona.renderOrder = 1;
+
+    // Broader, textured plumes at the limb of red hypergiants.
+    if (isHyper) {
+      const wind = billboard(radius * 4.5, tint, `
+        void main() {
+          float r = length(tex);
+          if (r < .38 || r > .89) discard;
+          vec2 radial = tex/r;
+          float f = fbm3(vec3(radial*5.8, r*7.-clock*.054));
+          float w = fbm3(vec3(radial*18.+f*2.,r*14.-clock*.13));
+          float d = max(0.,r-.44);
+          float plume = exp(-d*(9.+18.*(1.-f))) * smoothstep(.28,.7,w*.56+f*.63);
+          gl_FragColor = vec4(vec3(1.,.30,.058),plume*.92*(1.-smoothstep(.62,.88,r)));
+        }
+      `);
+      wind.renderOrder = 2;
+    }
 
     // Soft glowing plasma prominences for main-sequence stars and normal giants (skip stiff wires on hypergiants)
     if (!isHyper) {
@@ -421,139 +451,45 @@ function createTargetView(scene, useVolume, onReady) {
     }
   }
 
+  // Keep a single reusable pair of lookup textures, allocated only on first visit.
+  let orbitMaps;
+  let lens;
   function accretion(tint, target) {
     const stellarMass = target.id === "cygnus";
-    const bhGroup = new THREE.Group();
-    group.add(bhGroup);
-
-    // Pure obsidian Event Horizon core
-    const horizon = new THREE.Mesh(
-      new THREE.SphereGeometry(1.02, 96, 64),
-      new THREE.MeshBasicMaterial({ color: 0x000000 })
-    );
-    horizon.renderOrder = 1;
-    bhGroup.add(horizon);
-
-    // Relativistic volumetric plasma Accretion Disk (Interstellar Gargantua-inspired temperature gradient + Doppler beaming)
-    const disk = shader(new THREE.PlaneGeometry(11.6, 11.6), {
-      tint,
-      falloff: { value: stellarMass ? 5.2 : 3.9 },
-      isCygnus: { value: stellarMass ? 1.0 : 0.0 },
-    }, `
-      uniform float falloff;
-      uniform float isCygnus;
-      void main() {
-        float r = length(tex);
-        float a = satan(tex.y, tex.x);
-        float isco = .215;
-        float d = r - isco;
-        if (d < -.02 || r > .99) discard;
-
-        // Smooth logarithmic Keplerian differential spiral flow
-        float omega = .42 / spow(max(.14, r), 1.05);
-        float spiralAngle = a + 7.5 * log(max(.14, r)) - clock * omega;
-        vec2 swirlUv = vec2(cos(spiralAngle), sin(spiralAngle)) * (2.6 + 6.5 * r);
-        float turb1 = fbm3(vec3(swirlUv * 1.1, clock * .09));
-        float turb2 = fbm3(vec3(swirlUv * 2.5 + vec2(turb1 * 1.8), clock * .15 + 4.1));
-
-        // Wispy sheared plasma lanes (organic turbulence, never stiff sine rings)
-        float shearLane = .46 + .54 * sin(r * 46. + turb1 * 6.5 + spiralAngle * 2.0);
-        float fineFilaments = .38 + .62 * smoothstep(.22, .80, turb2);
-        float structure = mix(fineFilaments, shearLane * fineFilaments, .55);
-
-        // Relativistic Doppler beaming: approaching side blazing bright, receding side deeper amber/crimson
-        float doppler = .42 + 1.08 * spow(.5 + .5 * cos(a - .52), 1.9);
-
-        float innerEdge = smoothstep(-.008, .042, d);
-        float radialDecay = exp(-max(0., d) * falloff) * (1. - smoothstep(.58, .98, r));
-        float iscoGlow = exp(-sq((d - .022) / .024)) * (.68 + .42 * turb1);
-
-        // Blackbody plasma temperature gradient from incandescent ISCO to molten gold -> deep crimson outer rim
-        float temp = exp(-max(0., d) * 4.8) * (.68 + .42 * doppler);
-        vec3 outerCol = isCygnus > .5 ? vec3(.18, .36, .88) : vec3(.68, .16, .04);
-        vec3 midCol = isCygnus > .5 ? vec3(.52, .82, 1.0) : vec3(1.0, .54, .14);
-        vec3 hotCol = isCygnus > .5 ? vec3(.94, .98, 1.0) : vec3(1.0, .94, .78);
-        vec3 color = mix(outerCol, midCol, smoothstep(.08, .48, temp));
-        color = mix(color, hotCol, smoothstep(.48, .98, temp));
-
-        float intensity = doppler * (innerEdge * radialDecay * (structure * 1.48 + .24) + iscoGlow * .95);
-        gl_FragColor = vec4(color * (1.05 + .45 * iscoGlow), intensity);
-      }
-    `, true);
-    disk.rotation.set(-Math.PI / 2, 0, .24);
-    disk.renderOrder = 2;
-    bhGroup.add(disk);
-
-    // Subtle secondary inclined hot plasma veil for vertical 3D disk thickness
-    const diskVeil = shader(new THREE.PlaneGeometry(9.2, 9.2), {
-      tint,
-      isCygnus: { value: stellarMass ? 1.0 : 0.0 },
-    }, `
-      uniform float isCygnus;
-      void main() {
-        float r = length(tex);
-        float a = satan(tex.y, tex.x);
-        float d = r - .23;
-        float n = fbm3(vec3(tex * 5.2, clock * .10 + 1.9));
-        float band = smoothstep(0., .06, d) * exp(-max(0., d) * 4.8) * (1. - smoothstep(.55, .95, r));
-        float doppler = .45 + .85 * spow(.5 + .5 * cos(a - .52), 1.8);
-        vec3 col = isCygnus > .5 ? vec3(.58, .84, 1.0) : vec3(1.0, .62, .22);
-        gl_FragColor = vec4(col, band * doppler * (.28 + .45 * n) * .42);
-      }
-    `, true);
-    diskVeil.rotation.set(-Math.PI / 2 + .06, 0, .24);
-    diskVeil.renderOrder = 2;
-    bhGroup.add(diskVeil);
-
-    // Gravitational Lensing Halo + Razor-Sharp Photon Ring + Upper & Lower Warped Disk Arches (Billboard)
-    const lensing = billboard(9.4, tint, `
-      uniform float isCygnus;
-      void main() {
-        vec2 q = mat2(cos(.24), -sin(.24), sin(.24), cos(.24)) * tex;
-        float r = length(q);
-        float a = satan(q.y, q.x);
-        float shadow = smoothstep(.214, .232, r);
-
-        // Smooth tangential plasma flow along the gravitationally bent light arcs (zero grainy blotches!)
-        float swirl = fbm3(vec3(cos(a) * 2.8, sin(a) * 2.8 + r * 5.5, clock * .12));
-        float streak = .52 + .48 * sin(r * 74. + swirl * 5.2 - clock * .6);
-        float doppler = .44 + .92 * spow(.5 + .5 * cos(a - .58), 1.8);
-
-        // Crisp double Einstein photon ring right outside the shadow silhouette
-        float photonRing = exp(-sq((r - .234) / .0075)) * 1.45
-          + exp(-sq((r - .252) / .015)) * .55;
-
-        // Upper lensed far-side disk arch curving smoothly over the shadow with silky radial feathering
-        vec2 upP = vec2(q.x * .94, (q.y - .012) * 1.07);
-        float rUp = length(upP);
-        float upperArch = exp(-sq((rUp - .282) / .044)) * exp(-max(0., rUp - .282) * 6.5)
-          * smoothstep(-.10, .32, sin(a)) * (.48 + .65 * streak);
-
-        // Lower lensed underside disk arch curving gracefully beneath the shadow
-        vec2 loP = vec2(q.x * .96, (q.y + .016) * 1.12);
-        float rLo = length(loP);
-        float lowerArch = exp(-sq((rLo - .268) / .030)) * exp(-max(0., rLo - .268) * 7.5)
-          * smoothstep(-.06, .35, -sin(a)) * (.45 + .62 * streak);
-
-        // Soft ambient gravitational Einstein halo
-        float halo = exp(-7.5 * max(0., r - .23)) * (1. - smoothstep(.46, .88, r)) * .18;
-
-        vec3 warmCol = isCygnus > .5 ? vec3(.52, .84, 1.0) : vec3(1.0, .56, .16);
-        vec3 ringCol = isCygnus > .5 ? vec3(.94, .98, 1.0) : vec3(1.0, .93, .76);
-        vec3 col = mix(warmCol, ringCol, clamp(.32 + .64 * photonRing, 0., 1.));
-
-        float alpha = shadow * (photonRing * (.64 + .38 * doppler) + (upperArch * .92 + lowerArch * .58) * doppler + halo);
-        gl_FragColor = vec4(col, alpha);
-      }
-    `);
-    lensing.material.uniforms.isCygnus = { value: stellarMass ? 1.0 : 0.0 };
-    lensing.renderOrder = 3;
+    if (!orbitMaps) {
+      const makeTexture = ({data,width,height}) => {
+        const texture = new THREE.DataTexture(data,width,height,THREE.RGBAFormat);
+        texture.minFilter = texture.magFilter = THREE.LinearFilter;
+        texture.needsUpdate = true;
+        return texture;
+      };
+      const orbits = makeTexture(buildOrbitTable());
+      const eddies = makeTexture(diskNoiseData());
+      eddies.wrapS = eddies.wrapT = THREE.RepeatWrapping;
+      eddies.generateMipmaps = true;
+      eddies.minFilter = THREE.LinearMipmapLinearFilter;
+      orbitMaps = { orbits:{value:orbits}, eddies:{value:eddies} };
+    }
+    const angle = target.presentationAngle;
+    const tilt = stellarMass ? .21 : .065;
+    const pole = new THREE.Vector3(-Math.cos(angle)*Math.sin(tilt),Math.cos(tilt),Math.sin(angle)*Math.sin(tilt));
+    lens = shader(new THREE.PlaneGeometry(20,20), {
+      tint, ...orbitMaps, pole:{value:pole}, blue:{value:stellarMass ? 1 : 0},
+      eyeAxis:{value:new THREE.Vector3()}, basis:{value:new THREE.Matrix3()}, pixelSize:{value:.006},
+    }, orbitFragment, true);
+    lens.material.side = THREE.FrontSide;
+    lens.material.blending = THREE.NormalBlending;
+    lens.material.premultipliedAlpha = true;
+    lens.material.depthTest = false;
+    lens.renderOrder = 3;
+    // The lens plane faces its observer even when the camera is panned.
+    lens.userData.forward = new THREE.Vector3(0,0,1);
 
     // Cygnus X-1 microquasar relativistic polar jets
     if (stellarMass) {
       const jetAxis = new THREE.Group();
-      jetAxis.rotation.set(0, 0, .24);
-      bhGroup.add(jetAxis);
+      jetAxis.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),pole);
+      group.add(jetAxis);
       for (const angle of [0, Math.PI / 3, (2 * Math.PI) / 3]) {
         const jet = shader(new THREE.PlaneGeometry(3.8, 9.8), { tint }, `
           void main() {
@@ -856,10 +792,12 @@ function createTargetView(scene, useVolume, onReady) {
         vec3 diamond = vec3(.86, .95, 1.0);
         vec3 photosphere = mix(sapphire, diamond, .28 + .66 * plasma);
         float f = clamp(facing, 0., 1.);
-        float limb = .34 + .56 * spow(f, .52);
+        float limb = .19 + .98 * spow(f, .74);
         float fresnel = spow(1. - f, 2.8);
         vec3 rim = vec3(.34, .74, 1.0) * fresnel * .62;
-        gl_FragColor = vec4(photosphere * limb + vec3(.14, .22, .34) * veins * limb + rim, 1.);
+        float glaze = smoothstep(.21,.79,fine*.46 + broad*.64);
+        vec3 radiance = photosphere * (.68 + .48*glaze) + vec3(.07,.14,.28)*veins;
+        gl_FragColor = vec4(radiance * limb + .42*rim,1.);
       }
     `);
 
@@ -876,7 +814,8 @@ function createTargetView(scene, useVolume, onReady) {
         float spikeDiag = (exp(-abs(p.x + p.y) * 110. - abs(p.x - p.y) * 5.2)
           + exp(-abs(p.x - p.y) * 110. - abs(p.x + p.y) * 5.2)) * .30;
         float spikeMask = smoothstep(.18, .32, r) * (1. - smoothstep(.70, .98, r));
-        float alpha = .62 * corona + .28 * scatter + wideAura + (.42 * spikeMain + spikeDiag) * spikeMask;
+        float alpha = .46 * corona + .17 * scatter + wideAura*.70 + (.58 * spikeMain + spikeDiag) * spikeMask;
+        alpha *= smoothstep(.185,.227,r);
         vec3 col = mix(vec3(.42, .78, 1.0), vec3(.95, .98, 1.0), clamp(corona + spikeMain * .7, 0., 1.));
         gl_FragColor = vec4(col, alpha);
       }
@@ -888,7 +827,7 @@ function createTargetView(scene, useVolume, onReady) {
   function buildNeutronStar(target, tint) {
     const crab = target.id === "crab";
     const axis = new THREE.Group();
-    axis.rotation.set(.26, 0, crab ? -.42 : .36);
+    axis.rotation.set(.18, target.presentationAngle, crab ? -.42 : .36, 'YXZ');
     group.add(axis);
     const place = mesh => axis.add(mesh);
 
@@ -896,9 +835,9 @@ function createTargetView(scene, useVolume, onReady) {
     place(shader(new THREE.SphereGeometry(.38, 96, 64), { tint }, `
       void main() {
         vec3 p = normalize(point);
-        float a = satan(p.z, p.x) + clock * 1.4;
+        float a = clock * 1.4;
         vec3 pole = normalize(vec3(.26 * cos(a), .96, .26 * sin(a)));
-        float caps = spow(abs(dot(p, pole)), 10.);
+        float caps = spow(abs(dot(p, pole)), 18.);
         float crust = fbm3(p * 14. + vec3(0., clock * .25, 0.));
         float f = clamp(facing, 0., 1.);
         float fresnel = spow(1. - f, 2.2);
@@ -929,10 +868,10 @@ function createTargetView(scene, useVolume, onReady) {
           uniform float phase;
           void main() {
             float along = tex.x * .5 + .5;
-            float pulse = .5 + .5 * sin(along * 18. - clock * 3.2 + phase);
+            float pulse = spow(.5 + .5 * sin(along * 18. - clock * 3.2 + phase),3.);
             float ends = smoothstep(0., .15, along) * (1. - smoothstep(.85, 1., along));
             vec3 col = mix(vec3(.32, .74, 1.0), vec3(.68, .56, 1.0), .35 + .35 * pulse);
-            gl_FragColor = vec4(col, ends * (.14 + .26 * pulse) * spow(clamp(facing, 0., 1.), .8));
+            gl_FragColor = vec4(col, ends * (.032 + .24 * pulse) * spow(clamp(facing, 0., 1.), .8));
           }
         `, true);
       place(lineMesh);
@@ -949,7 +888,7 @@ function createTargetView(scene, useVolume, onReady) {
           float y = abs(tex.y);
           float sway = tex.y * (.07 + .05 * sin(y * 8. - clock * .7));
           float envelope = smoothstep(.022, .095, y) * exp(-1.65 * y) * (1. - smoothstep(.72, 1., y));
-          float spread = .013 + width * y;
+          float spread = .016 + width * y * 1.52;
           float dist = (tex.x - sway) / spread;
           float helix = .46 * sin(y * 24. - clock * 3.4 + sign(tex.y) * 1.5);
           float turb = fbm3(vec3(tex.x * 22., y * 16. - clock * 1.8, 2.1));
@@ -959,7 +898,8 @@ function createTargetView(scene, useVolume, onReady) {
           float knot = spow(.5 + .5 * cos(y * 34. - clock * 4.2), 3.);
           vec3 outerCol = mix(vec3(.32, .68, 1.0), vec3(.58, .48, 1.0), smoothstep(.1, .7, y));
           vec3 col = mix(outerCol, vec3(.94, .98, 1.0), clamp(core * .82 + knot * .22, 0., 1.));
-          float light = envelope * (1.15 * core + (.48 + .55 * knot) * strand + .32 * sheath);
+          float light = envelope * (.87 * core + (.35 + .65 * knot) * strand + .45 * sheath);
+          light *= (.58 + .94*turb) * (.80 + .32*sin(clock*2.9-y*13.));
           gl_FragColor = vec4(col, light * .78);
         }
       `, true);
@@ -980,7 +920,11 @@ function createTargetView(scene, useVolume, onReady) {
         float swirlA = a + 3.2 * log(max(.12, r)) - clock * .28;
         float turb = fbm3(vec3(cos(swirlA) * 3.2, sin(swirlA) * 3.2, r * 6.5 - clock * .22));
 
-        float wave = .024 * sin(a * 3. + turb * 3.0);
+        vec2 flow = vec2(cos(swirlA),sin(swirlA));
+        float eddy = fbm3(vec3(flow * 8. + turb*2., r*19. - clock*.37));
+        float hairs = noise(vec3(flow * 24.,r*76. + eddy*6.-clock*.74));
+        float wave = .024 * sin(a * 3. + turb * 3.0) + (eddy-.5)*.052;
+        float fronts = .52+.48*cos(168.*(r-wave*.6)+turb*6.-clock*1.8);
         float innerShock = exp(-sq((r - .30 - wave) / .042));
         float midRing = exp(-sq((r - .49 + wave * .8) / .075)) * (.45 + .65 * turb);
         float outerArc = exp(-sq((r - shock - wave) / .045)) * (.42 + .68 * turb);
@@ -993,6 +937,9 @@ function createTargetView(scene, useVolume, onReady) {
         col = mix(col, hot, innerShock * .62);
 
         float alpha = doppler * (.82 * innerShock + .48 * midRing + .38 * outerArc + .42 * wisps);
+        alpha *= (.33+.69*fronts+.34*hairs)*(.28+1.2*eddy);
+        col = mix(col, vec3(.72,.38,1.),smoothstep(.32,.92,r)*.7);
+        col += vec3(.32,.74,1.)*fronts*innerShock*eddy;
         gl_FragColor = vec4(col, alpha);
       }
     `, true);
@@ -1095,6 +1042,7 @@ function createTargetView(scene, useVolume, onReady) {
     orbiters.length = 0;
     orbitLabels.replaceChildren();
     orbitLabels.hidden = true;
+    lens = null;
     nebula = null;
     current = null;
     group.visible = false;
@@ -1127,10 +1075,19 @@ function createTargetView(scene, useVolume, onReady) {
 
   return {
     group, setTarget, clear,
+    getLensPole() { return lens?.material.uniforms.pole.value; },
     getNebula() { return nebula; },
     update(camera, seconds, physicalHeight) {
       clock.value = seconds;
       camera.getWorldQuaternion(cameraRotation);
+      if (lens) {
+        const u = lens.material.uniforms;
+        u.eyeAxis.value.subVectors(camera.position,group.position);
+        u.pixelSize.value = 2*u.eyeAxis.value.length() / (physicalHeight*camera.projectionMatrix.elements[5]);
+        u.eyeAxis.value.normalize();
+        lens.quaternion.setFromUnitVectors(lens.userData.forward, u.eyeAxis.value);
+        u.basis.value.setFromMatrix4(lens.matrix.makeRotationFromQuaternion(lens.quaternion));
+      }
       if (nebula || current?.model === "pillars") {
         group.rotation.y = current.presentationAngle;
       }
