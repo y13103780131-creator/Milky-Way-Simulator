@@ -402,3 +402,18 @@ html, body { height: 100dvh; }
     color: #b7c4d0;
   }
 }
+
+/* Shared observatory palette */
+:root { --cream:#edf5ff; --muted:#a1b9d2; --gold:#ffda99; --line:#80b9e330 }
+#catalog,#detailsPanel {
+  background:linear-gradient(145deg,#13283df7,#091422f7 48%,#080f1bf7);
+  border:1px solid #81bdeb40; border-radius:14px;
+  box-shadow:inset 0 1px #bce5ff14,0 14px 36px #0006;
+}
+#detailsPanel { border-top-color:#ecca8499 }
+#detail-title { color:#fff5de; letter-spacing:.06em }
+#detail-english,.system-title span { color:#92d6f5 }
+#catalog .planet-item:is(:hover,.selected),.view-buttons button.active,.catalog-tabs button.active {
+  color:#b2ebff; background:#73cfff18; border-color:#78d5ff77;
+}
+header,.bottom { background:linear-gradient(110deg,#101f32,#060d18 53%,#0b1727) }

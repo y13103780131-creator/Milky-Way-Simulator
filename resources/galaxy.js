@@ -1087,7 +1087,10 @@ function startGalaxy() {
       const type = document.createElement("small");
       label.append(name, type);
       button.append(label);
-      button.addEventListener("click", () => locateTarget(object));
+      button.addEventListener("click", () => {
+        locateTarget(object);
+        if (!catalogSpace.matches) setCatalogOpen(false);
+      });
       button.addEventListener("dblclick", () => {
         if (!catalogSpace.matches) setCatalogOpen(false);
         if (activeStar !== object) flyToTarget(object);
@@ -1100,11 +1103,48 @@ function startGalaxy() {
     return { id, groupLabel, region, heading, panel, rows };
   });
 
+  const finder = document.querySelector("#catalog-search");
+  const emptyResults = document.querySelector("#catalog-empty");
+  const normalizeQuery = value => value.toLowerCase().replace(/[\s_-]/g, "");
+  finder.addEventListener("input", () => {
+    catalog.scrollTop = 0;
+    updateCatalogTree(currentLanguage === "en");
+  });
+  finder.addEventListener("keydown", event => {
+    event.stopPropagation();
+    if (event.isComposing) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      finder.value = "";
+      finder.dispatchEvent(new Event("input"));
+      finder.blur();
+    }
+    if (event.key === "Enter" && finder.value.trim()) {
+      catalogItems.querySelector(".catalog-star-btn:not([hidden])")?.click();
+    }
+  });
+
   function updateCatalogTree(isEn) {
+    const query = normalizeQuery(finder.value);
+    let hits = 0;
     const translate = catalogLanguage !== currentLanguage;
-    if (translate) catalogTitle.textContent = t("catalogTitleRegions");
+    if (translate) {
+      catalogTitle.textContent = t("catalogTitleRegions");
+      finder.placeholder = isEn ? "Find a target or type" : "搜索天体名称或类型";
+      finder.setAttribute("aria-label", finder.placeholder);
+      emptyResults.textContent = isEn ? "No matching targets" : "未找到匹配天体";
+    }
     for (const { id, groupLabel, region, heading, panel, rows } of catalogBranches) {
-      const expanded = region ? region === selectedRegion : extraCatalogGroup === id;
+      let count = 0;
+      for (const {object,button} of rows) {
+        const fields = [object.name, object.english, nameTranslations[object.name], object.id, object.type, object.typeEn];
+        button.hidden = !!query && !fields.some(field => field && normalizeQuery(field).includes(query));
+        if (!button.hidden) count++;
+      }
+      hits += count;
+      heading.parentElement.hidden = !!query && !count;
+      heading.dataset.count = count || "";
+      const expanded = query ? count > 0 : region ? region === selectedRegion : extraCatalogGroup === id;
       if (!expanded && panel.contains(document.activeElement)) heading.focus({ preventScroll: true });
       if (rows.length) heading.setAttribute("aria-expanded", String(expanded));
       else heading.setAttribute("aria-pressed", String(expanded));
@@ -1119,6 +1159,8 @@ function startGalaxy() {
         }
       }
     }
+    emptyResults.hidden = !query || hits > 0;
+    catalogTitle.dataset.count = hits;
     catalogLanguage = currentLanguage;
   }
 

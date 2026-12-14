@@ -1032,3 +1032,62 @@ body.popover-open .dossier-restore {
   .lens-panel #lens-views { margin-top:6px }
   .lens-panel details { margin-top:6px }
 }
+
+/* Observatory controls */
+:root {
+  --chrome:#080f1b; --panel:#091423f5; --panel-border:#81bdeb40;
+  --cream:#edf5ff; --accent:#ffda99; --muted:#a1b9d2; --line:#80b9e330;
+}
+.app-header,.bottom { background:linear-gradient(110deg,#101f32,#060d18 53%,#0b1727) }
+.brand-mark { border-radius:50%; box-shadow:0 0 18px #70bdff38 }
+.brand h1 .brand-english { color:#89cdea; letter-spacing:.19em }
+.header-actions .hud-toggle { border-radius:7px; border-color:transparent; background:#99cfff0a }
+.header-actions button:hover,.bottom button:hover { background:#8fcafe1a; color:white }
+.panel,.about-dialog {
+  border-radius:14px; background:linear-gradient(145deg,#13283df7,#091422f7 48%,#080f1bf7);
+  box-shadow:inset 0 1px #bce5ff14,0 14px 36px #0006;
+}
+.catalog-dock { display:grid; grid-template-columns:1.22fr 1fr; gap:6px; width:clamp(226px,18vw,268px) }
+#catalog-toggle,#science-key,#catalog { grid-column:1/-1; margin:0 }
+#catalog-toggle { justify-content:space-between; padding-inline:14px; background:linear-gradient(115deg,#173650,#0c1d30); border-color:#74c3ff60; color:#d8efff; font-weight:600 }
+#rainy-go,#science-toggle { margin:0; padding:4px; font-size:12px; background:#081323ed; border-radius:8px }
+#catalog,#science-key { max-height:calc(100dvh - var(--header-height) - var(--toolbar-height) - 122px) }
+#catalog { display:flex; flex-direction:column; padding:13px; overflow:hidden }
+#catalog-title { border:0; color:#a9c4df; letter-spacing:.08em; font-weight:500; margin:0 }
+#catalog-title::after { content:attr(data-count); float:right; color:#8be4ff; font:13px monospace }
+.finder { display:flex; align-items:center; gap:10px; padding:0 10px; border:1px solid #85bfea36; background:#030b16a8; border-radius:8px; margin-bottom:8px }
+.finder::before { content:""; width:10px; height:10px; border:1.5px solid #8fb7cf; border-radius:50%; box-shadow:6px 6px 0 -4px #8fb7cf }
+.finder:focus-within { border-color:#80ddff }
+#catalog-search { flex:1; width:0; background:none; border:0; outline:none; color:#edf8ff; font:inherit; font-size:13px; min-height:34px }
+#catalog-search::placeholder,#catalog-empty { color:#89a6bf }
+#catalog-items { overflow:auto; scrollbar-width:thin; scrollbar-color:#42617a transparent; min-height:0 }
+#catalog-items .catalog-region-btn { font-size:14px; font-weight:500; min-height:40px; border-radius:6px; border-bottom-color:#88caff14; padding-inline:8px }
+#catalog-items button.catalog-region-btn[data-count]::before { content:attr(data-count); order:1; margin-left:auto; width:auto; height:auto; background:none; color:#82a7c7; font:12px monospace; box-shadow:none }
+#catalog-items .catalog-region-btn::after { order:2; margin-left:0 }
+#catalog-items button:is(:hover,[aria-expanded=true],[aria-current=true]) { background:#73cfff18; color:#a9edff }
+#target-panel { border-top-color:#ecca8499; padding:16px }
+#target-title { font-weight:500; letter-spacing:.06em; color:#fff5de }
+#target-english { letter-spacing:.16em; color:#92d6f5 }
+#target-panel .profile-summary { color:#c4e6ff }
+#target-panel .expand-hint { border:0; background:none; color:#97b2ca }
+.bottom button[aria-pressed=true] { background:#173752; color:#a9ebff; border-color:#74caff61 }
+.view-tools button[aria-pressed=true] { background:#f0ce94; color:#171d28; font-weight:600 }
+#viewport .arm-marker:not([aria-pressed=true]):not(:hover) { background:#071322d9; border-color:#9bcdf354; color:#d6ecff; border-radius:7px }
+@media(max-width:760px) {
+  .catalog-dock { width:min(228px,calc(100vw - 24px)) }
+  #target-panel { padding:10px }
+  #science-key { max-height:20dvh }
+  .catalog-dock:has(#catalog:not([hidden])) ~ #target-panel { visibility:hidden }
+}
+@media(max-height:530px) {
+  #catalog-title { display:none }
+  #catalog { padding:5px }
+  #catalog-items .catalog-region-btn { min-height:32px }
+}
+@media(max-width:480px) {
+  .brand h1 { display:none }
+  .brand .brand-mark { display:block; width:27px; height:27px }
+  .header-actions .hud-toggle { padding-inline:5px; font-size:11px }
+  .bottom .map-tools { gap:3px }
+  .map-tools button,.map-tools select { padding-inline:6px; font-size:12px }
+}

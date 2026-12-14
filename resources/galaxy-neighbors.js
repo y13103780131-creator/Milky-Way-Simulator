@@ -87,9 +87,11 @@ function paintNeighborGalaxy(galaxy, seed) {
       const dust = neighborDust(galaxy, radius, theta, broad, mid);
 
       // Warm golden bulge + luminous blue-white spiral arms + rose-pink H-II nebulae
-      const old = bulgeScale * (.62 * bar + .68 * coreCusp) + companion;
-      const young = (.12 + .64 * arm) * Math.exp(-radius * (isM31 ? 1.55 : 1.75)) * (.45 + .85 * flakes) * dust;
-      const knot = galaxySmooth(.66, .88, flakes) * arm * Math.exp(-radius * 1.2) * dust;
+      const old = bulgeScale * (.62 * bar + .68 * coreCusp) * (.46 + .54*dust) + companion;
+      const patches = galaxyNoise(x*108 + mid*3, diskY*104 + seed);
+      const associations = galaxySmooth(.64,.9,patches) * galaxySmooth(.32,.72,flakes);
+      const young = (.12 + .64 * arm) * Math.exp(-radius * (isM31 ? 1.55 : 1.75)) * (.21 + 1.07 * flakes + .95*associations) * dust;
+      const knot = (.68*galaxySmooth(.66, .88, flakes) + .68*associations) * arm * Math.exp(-radius * 1.2) * dust;
 
       // Iconic Tarantula Nebula (30 Doradus) rose-ruby glow in the LMC
       let tarantula = 0;
@@ -115,7 +117,7 @@ function paintNeighborGalaxy(galaxy, seed) {
 
       // Soft highlight rolloff
       const lum = Math.max(r, g, b);
-      const scale = lum > 1 ? (1 - Math.exp(-lum * 1.35)) / lum : 1;
+      const scale = lum > .68 ? (.68 + .32*(1-Math.exp(-3.125*(lum-.68)))) / lum : 1;
       const alpha = clamp((envelope * (old * 1.05 + young * 1.28 + hii * .95) + companion * 1.2) * 1.22);
 
       image.data[k] = Math.round(255 * clamp(r * scale));

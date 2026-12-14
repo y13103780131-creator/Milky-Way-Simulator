@@ -148,9 +148,11 @@ function createTargetView(scene, useVolume, onReady) {
     const mesh = shader(new THREE.SphereGeometry(radius, 160, 96), {
       tint,
       ...starTextureUniforms(target.id),
+      activity: { value: target.id === "proxima" ? 1 : target.id === "eps_eri" ? .78 : giant ? .24 : .46 },
       scale: { value: target.id === "uy_scuti" ? 2.55 : supergiant ? 3.8 : giant ? 7.5 : 12.5 },
       isSuper: { value: supergiant ? 1.0 : 0.0 },
     }, `
+      uniform float activity;
       uniform float scale;
       uniform float isSuper;
       uniform sampler2D surfaceMap;
@@ -181,6 +183,19 @@ function createTargetView(scene, useVolume, onReady) {
         float facula = spow(max(0., sin(34. * cells + flow.x * 4.2)), 7.) * smoothstep(.52, .80, cells);
         color *= 1. + (.38 * granuleEdges - .20) * (1. - .60 * surfaceWeight);
         color += mix(tint, vec3(1.0, .92, .70), .48) * facula * .24 * (1. - .45 * surfaceWeight);
+
+        // Magnetic regions anchored on the sphere, with penumbrae and bright edges.
+        if (isSuper < .5) {
+          float field = noise(p * (scale * .84) + flow * 1.34 + vec3(.015*clock,0.,0.));
+          float belt = 1. - smoothstep(.38,.76,abs(p.y));
+          float flux = .82*field + .18*noise(drift*2.1) + .08*(granular-.5) + activity*.08 + .04*belt;
+          float spot = smoothstep(.86,.925,flux);
+          float umbra = smoothstep(.925,.98,flux);
+          float plage = smoothstep(.73,.875,flux)*(1.-spot);
+          float lanes = exp(-abs(noise(drift*3.4+flow)-.46)*27.);
+          color *= (1.06-.25*lanes)*(1.-.42*spot-.34*umbra);
+          color += mix(tint,vec3(1.,.81,.53),.34)*plage*(.09+.33*activity)*granuleEdges;
+        }
 
         // Coherent convection cells break up the surface of extended red stars.
         if (isSuper > .5) {
@@ -623,16 +638,17 @@ function createTargetView(scene, useVolume, onReady) {
           vec2 p = gl_PointCoord * 2. - 1.;
           float r = dot(p, p);
           float bright = smoothstep(.58, .96, energy);
-          float core = exp(-r * 34.);
+          float core = exp(-r * mix(36.,88.,bright));
           float inner = exp(-r * 10.);
-          float scatter = exp(-r * 3.6) * .20;
+          float scatter = .22 / (1.+r*14.) + bright*.12*exp(-r*5.);
+          float aureole = bright*.044*exp(-abs(sqrt(r)-.31)*32.);
           vec2 rp = mat2(.965, -.258, .258, .965) * p;
           float rays = exp(-76. * abs(rp.x) - 3.6 * abs(rp.y))
             + exp(-76. * abs(rp.y) - 3.6 * abs(rp.x));
           float diag = (exp(-92. * abs(p.x + p.y) - 6. * abs(p.x - p.y))
             + exp(-92. * abs(p.x - p.y) - 6. * abs(p.x + p.y))) * .32;
           float mask = 1. - smoothstep(.66, 1., r);
-          float intensity = (core * 1.10 + inner * .38 + scatter + bright * (.82 * rays + diag)) * mask;
+          float intensity = (core * 1.10 + inner * .28 + scatter + aureole + bright * (1.12 * rays + .53*diag)) * mask;
           vec3 col = mix(tint, vec3(1.0), core * .62);
           gl_FragColor = vec4(col * (1.0 + .45 * bright), intensity * (.32 + .94 * energy));
         }
@@ -657,7 +673,7 @@ function createTargetView(scene, useVolume, onReady) {
           float r = length(tex);
           float n = fbm3(vec3(tex * 3.2, 1.7));
           float soft = exp(-r * r * 4.2) * (1. - smoothstep(.65, 1., r));
-          gl_FragColor = vec4(tint, soft * (.14 + .12 * n));
+          gl_FragColor = vec4(tint, soft * (.055 + .25 * smoothstep(.25,.83,n)));
         }
       `);
       glow.position.set(cx, cy, cz);

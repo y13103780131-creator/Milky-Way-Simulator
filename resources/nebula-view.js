@@ -894,14 +894,18 @@ const NEBULA_VOLUME_FRAG = /* glsl */ `
 
           vec3 dustEmit = dustCore * .38
             + dustEdge * (thinEdge * .78 + deepShadow * .26)
-            + rimCol * (rimMask * 1.65)
+            + rimCol * (rimMask * (1.35 + 1.25*smoothstep(.32,.72,n.y)))
+            + mix(dustEdge,rimCol,.65) * thinEdge * .42 * smoothstep(.32,.94,surfaceSlope)
             + dustEdge * (coreBoost * .22);
 
           stepLight += dustEmit * dust * 1.55;
         }
 
         if (gas > .006) {
-          vec3 gasCol = mix(gasA, gasB, gasMix);
+          float strata = smoothstep(.16,.84,gasMix + .14*(n.z-.5));
+          vec3 gasCol = mix(gasA, gasB, strata);
+          float veil = 1.-smoothstep(.0,.18,abs(n.x+.18*n.y-.64));
+          gasCol *= .83 + .33*smoothstep(.22,.8,n.y) + .29*veil*veil;
           gasCol += mix(gasCol, vec3(1.0, .96, .92), .55) * coreBoost * .62;
           stepLight += gasCol * gas * .86;
         }
@@ -919,7 +923,7 @@ const NEBULA_VOLUME_FRAG = /* glsl */ `
 
     float alpha = clamp(1. - dot(trans, vec3(.299, .587, .114)), 0., 1.);
     vec3 outCol = accum * exposure;
-    outCol = outCol / (1. + outCol * .14);
+    outCol = outCol / (1. + outCol * .21);
 
     gl_FragColor = vec4(outCol, alpha);
   }
