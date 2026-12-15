@@ -23,7 +23,7 @@
 
 ## 外盘与球状星团 · v1.19.0
 
-[银河全景](verification/review-expanded.jpg)的目录共 54 项，新增 12 个球状星团、8 个恒星形成区和麒麟座 V838。打开科学航图可对照米黄色星团与粉色恒星形成区。搜索 M75、NGC 6101 或 Sh2-269，单击读档案，双击飞临。高度以太阳为参照，俯视位置图不显示高度。
+2026 年 12 月 15 日通过验收。[银河全景](verification/review-expanded.jpg)的探索目录从 33 项增至 54 项，新增 12 个球状星团、8 个恒星形成区和麒麟座 V838。距太阳超过 3 万光年的银河系目标从 2 个增至 14 个。打开科学航图可对照米黄色星团与粉色恒星形成区。搜索 M75、NGC 6101 或 Sh2-269，单击读档案，双击飞临。高度以太阳为参照，俯视位置图不显示高度。
 
 星团坐标、距离与综合星等采用 [Harris 2010 星表整理版](https://github.com/bersavosh/GC_cat)。恒星形成区和 V838 采用 [Reid 等 2019 年表 1](https://arxiv.org/pdf/1910.03357) 的旋臂分类及视差，以视差倒数估距。参照 [Roman 星座边界表](https://raw.githubusercontent.com/astropy/astropy/main/astropy/coordinates/data/constellation_data_roman87.dat)核对天区。特写中的[星团](verification/review-ngc6101.jpg)采用截断的 Plummer 球形分布，[气体](verification/review-g7529.jpg)采用程序化体积模型，[V838](verification/review-v838.jpg)仅展示中心星的艺术推演。光回声背景见 [NASA 哈勃观测记录](https://assets.science.nasa.gov/content/dam/science/missions/hubble/multimedia/e-books/hubble-science-highlights-20250124-v14.pdf#page=37)。
 
