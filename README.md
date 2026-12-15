@@ -4,7 +4,7 @@
 > **Real-time 3D Milky Way & Embedded Solar System Explorer**
 
 [![Live Demo](https://img.shields.io/badge/在线体验-Cloudflare_Pages-f38020?style=for-the-badge&logo=cloudflare&logoColor=white)](https://milky-way-simulator.pages.dev/)
-[![Version](https://img.shields.io/badge/Version-v1.18.0-e2bd88?style=for-the-badge)](#)
+[![Version](https://img.shields.io/badge/Version-v1.19.0-e2bd88?style=for-the-badge)](#)
 [![Tech](https://img.shields.io/badge/Three.js-WebGL2-049ef4?style=for-the-badge&logo=three.js&logoColor=white)](#)
 [![Platform](https://img.shields.io/badge/Web_%26_Windows_x64-WebView2-0078d4?style=for-the-badge)](#)
 
@@ -20,6 +20,12 @@
 你可以从银河系全景出发，观察棒旋银心、矩尺、盾牌—半人马、人马—船底、猎户、英仙和外臂六个拟合段、暗尘丝带以及球状星团银晕；点选旋臂或天体阅读带观测出处的双语图文档案；进一步飞临黑洞、脉冲星、红特超巨星、白矮星、疏散星团和三维雕刻星云查看专属特写；飞往太阳后，还可以一键切入内嵌的**太阳系漫游模块**，探索八大行星、卫星系统、小行星带、柯伊伯带与深空探测器。
 
 ---
+
+## 外盘与球状星团 · v1.19.0
+
+[银河全景](verification/review-expanded.jpg)的目录共 54 项，新增 12 个球状星团、8 个恒星形成区和麒麟座 V838。打开科学航图可对照米黄色星团与粉色恒星形成区。搜索 M75、NGC 6101 或 Sh2-269，单击读档案，双击飞临。高度以太阳为参照，俯视位置图不显示高度。
+
+星团坐标、距离与综合星等采用 [Harris 2010 星表整理版](https://github.com/bersavosh/GC_cat)。恒星形成区和 V838 采用 [Reid 等 2019 年表 1](https://arxiv.org/pdf/1910.03357) 的旋臂分类及视差，以视差倒数估距。参照 [Roman 星座边界表](https://raw.githubusercontent.com/astropy/astropy/main/astropy/coordinates/data/constellation_data_roman87.dat)核对天区。特写中的[星团](verification/review-ngc6101.jpg)采用截断的 Plummer 球形分布，[气体](verification/review-g7529.jpg)采用程序化体积模型，[V838](verification/review-v838.jpg)仅展示中心星的艺术推演。光回声背景见 [NASA 哈勃观测记录](https://assets.science.nasa.gov/content/dam/science/missions/hubble/multimedia/e-books/hubble-science-highlights-20250124-v14.pdf#page=37)。
 
 ## 天体与观测界面 · v1.18.0
 

@@ -25,8 +25,82 @@ const rainyPixel = {
   facts: pixelFacts.map(([key, , value]) => [key, value]),
   factsEn: pixelFacts.map(([, key, value, english]) => [key, english ?? value]),
 };
+// Harris (2010 edition), via GC_cat. d in kpc, m is integrated absolute V magnitude.
+const globularCatalog = [
+  {"ngc":5139,"name":"半人马座 ω","english":"Omega Centauri","l":309.1,"b":14.97,"d":5.2,"m":-10.26,"cn":"半人马座","en":"Centaurus","story":"从太阳向银心望去，它偏向银河自转的反方向。","storyEn":"It lies on the trailing side of the Sun toward the inner Galaxy."},
+  {"ngc":6205,"name":"武仙座大星团 M13","english":"M13","l":59.01,"b":40.91,"d":7.1,"m":-8.55,"cn":"武仙座","en":"Hercules","story":"从侧面看，它高悬在银盘之上，俯视时则投影到盘内。","storyEn":"It projects onto the disk from above. An edge-on view reveals its height."},
+  {"ngc":2808,"name":"NGC 2808","english":"NGC 2808","l":282.19,"b":-11.25,"d":9.6,"m":-9.39,"cn":"船底座","en":"Carina","story":"它和星源的银经仅差约 4°，距离却是星源的四倍多。","storyEn":"Its longitude differs from Rainy’s pixel by only 4°, yet it is over four times farther away."},
+  {"ngc":7078,"name":"飞马座 M15","english":"M15","l":65.01,"b":-27.31,"d":10.4,"m":-9.19,"cn":"飞马座","en":"Pegasus","story":"它和 M13 的银经很接近，却位于银道面的另一侧。","storyEn":"It shares a similar longitude with M13 but lies across the Galactic plane."},
+  {"ngc":5897,"name":"NGC 5897","english":"NGC 5897","l":342.95,"b":30.29,"d":12.5,"m":-7.23,"cn":"天秤座","en":"Libra","story":"它在银心远侧，从侧面看，视线向银盘上方抬升了约 30°。","storyEn":"Beyond the center in projection, the cluster rises about 30° above the Galactic equator."},
+  {"ngc":1904,"name":"天兔座 M79","english":"M79","l":227.23,"b":-29.35,"d":12.9,"m":-7.86,"cn":"天兔座","en":"Lepus","story":"从太阳飞往这里，会一路远离银心，越过外盘投向南银半球。","storyEn":"The route leads away from the center and below the outer disk."},
+  {"ngc":6584,"name":"NGC 6584","english":"NGC 6584","l":342.14,"b":-16.41,"d":13.5,"m":-7.69,"cn":"望远镜座","en":"Telescopium","story":"它和 NGC 5897 的银经相差不到一度。切到侧视，两团恒星分居银盘两边。","storyEn":"Its longitude is within one degree of NGC 5897. In profile the two clusters straddle the disk."},
+  {"ngc":6356,"name":"NGC 6356","english":"NGC 6356","l":6.72,"b":10.22,"d":15.1,"m":-8.51,"cn":"蛇夫座","en":"Ophiuchus","story":"视线从银心上方掠过，直到银河另一侧才抵达星团。","storyEn":"The line of sight clears the central bulge and continues to the far side."},
+  {"ngc":6101,"name":"NGC 6101","english":"NGC 6101","l":317.74,"b":-15.82,"d":15.4,"m":-6.94,"cn":"天燕座","en":"Apus","story":"俯视时，它远在太阳后方，沿逆自转方向的位移约为一万秒差距。","storyEn":"In plan view it trails the Sun by about ten kiloparsecs in the direction opposite Galactic rotation."},
+  {"ngc":6934,"name":"NGC 6934","english":"NGC 6934","l":52.1,"b":-18.89,"d":15.6,"m":-7.45,"cn":"海豚座","en":"Delphinus","story":"它朝银河自转方向偏出很远，俯视时与 NGC 6101 分列银心两翼。","storyEn":"It sits far along the direction of rotation, across the center from NGC 6101 in plan view."},
+  {"ngc":1261,"name":"NGC 1261","english":"NGC 1261","l":270.54,"b":-52.12,"d":16.3,"m":-7.8,"cn":"时钟座","en":"Horologium","story":"银经接近 270°。从太阳出发，航线在银盘的投影几乎与太阳公转方向相反。","storyEn":"At nearly 270° longitude the projected route runs almost directly against Galactic rotation."},
+  {"ngc":6864,"name":"人马座 M75","english":"M75","l":20.3,"b":-25.75,"d":20.9,"m":-8.57,"cn":"人马座","en":"Sagittarius","story":"从太阳飞到这个星团需要跨过银心所在的垂直平面，终点深藏在南银半球。","storyEn":"The route crosses the vertical plane through the center and ends deep in the southern Galactic hemisphere."},
+];
+
+// Reid et al. 2019 Table 1. p and e are parallax and its uncertainty in mas.
+const maserCatalog = [
+  {"arm":"norma","l":6.79,"b":-0.25,"p":0.288,"e":0.021,"cn":"人马座","en":"Sagittarius","story":"从地球看，它离银心方向不到 7°，实际位于太阳与银心之间。","storyEn":"Less than 7° from the center on the sky, it lies well in front of it."},
+  {"arm":"norma","l":24.78,"b":0.08,"p":0.15,"e":0.016,"cn":"盾牌座","en":"Scutum","story":"银河棒近端方向的测距点。它离银道面很近，切到侧视便几乎融入银盘。","storyEn":"Toward the near end of the bar, it almost disappears into the disk in profile."},
+  {"arm":"outer","l":75.29,"b":1.32,"p":0.108,"e":0.01,"cn":"天鹅座","en":"Cygnus","story":"沿自转方向远望，航线越过太阳轨道外缘，在外臂再次遇见年轻恒星。","storyEn":"The route follows Galactic rotation out beyond the solar circle and into the Outer Arm."},
+  {"arm":"outer","l":97.53,"b":3.18,"p":0.133,"e":0.017,"cn":"仙王座","en":"Cepheus","story":"这里的银纬只有三度多，长距离却使它高出太阳所在平面约 420 秒差距。","storyEn":"Across this distance a latitude of just over three degrees lifts the source about 420 pc above the Sun."},
+  {"arm":"outer","l":135.27,"b":2.79,"p":0.167,"e":0.011,"cn":"仙后座","en":"Cassiopeia","story":"朝英仙座双星团方向继续远行，能在相似的银经上找到这个更远的外臂测距点。","storyEn":"Beyond the Double Cluster, this Outer Arm source lies at nearly the same longitude."},
+  {"arm":"outer","l":196.45,"b":-1.67,"p":0.242,"e":0.011,"cn":"猎户座","en":"Orion","story":"发射星云 Sh2-269 位于背向银心的方向，越过太阳附近的恒星后才抵达这片气体。","storyEn":"Sharpless 269 lies in the anticenter half of the sky, well beyond the local stars."},
+  {"arm":"perseus","l":240.31,"b":0.07,"p":0.187,"e":0.014,"cn":"船尾座","en":"Puppis","story":"它和大犬座 VY 的银经相差约一度，沿视线却比那颗红特超巨星远得多。","storyEn":"Its longitude is within a degree of VY Canis Majoris, yet it lies far behind that star."},
+  {"arm":"perseus","l":42.03,"b":0.19,"p":0.071,"e":0.012,"cn":"天鹰座","en":"Aquila","story":"它与 W49A 的银经很接近。视差较小，距离的不确定性也较大。","storyEn":"Close in longitude to W49A, its small parallax makes its distance particularly uncertain."},
+];
+
+const parallaxSource = "https://arxiv.org/pdf/1910.03357";
+const distantTargets = [
+  ...globularCatalog.map(({ngc,name,english,l,b,d,m,cn,en,story,storyEn}) => ({
+    id: "ngc"+ngc, name, english, ngc, catalogGroup: "globular",
+    model: "cluster", type: "球状星团", typeEn: "Globular cluster",
+    coordinates: [Math.round(d * GALACTIC_FRAME.lyPerKpc), l, b],
+    constellation: cn, constellationEn: en, color: 0xffdeb0, labelPriority: 2,
+    story, storyEn, magnitude: m, atlasDiagram: true,
+    facts: [["星表", "NGC "+ngc], ["综合绝对星等 V", m.toFixed(2)], ["数据来源","Harris 2010 · GC_cat"]],
+    factsEn: [["Catalogue", "NGC "+ngc], ["Absolute V magnitude", m.toFixed(2)], ["Source","Harris 2010 · GC_cat"]],
+    observe: "三维艺术重建。星团亮度参考综合星等，成员的颜色、位置和核心疏密为模拟。",
+    observeEn: "Artistic reconstruction. Integrated magnitude guides the brightness. Stellar colors, positions and core density are simulated.",
+    source: "https://github.com/bersavosh/GC_cat",
+  })),
+  ...maserCatalog.map(({arm,l,b,p,e,cn,en,story,storyEn}) => {
+    const code = "G"+l.toFixed(2).padStart(6,"0")+(b<0?"-":"+")+Math.abs(b).toFixed(2).padStart(5,"0");
+    const name = l === 196.45 ? "Sh2-269" : code;
+    const measurement = p.toFixed(3)+" ± "+e.toFixed(3)+" mas";
+    return {
+      id: "g"+Math.round(l*100), name, english: name, alias: code, catalogGroup: arm,
+      model: "nebula", type: "恒星形成区", typeEn: "Star-forming region",
+      coordinates: [Math.round(GALACTIC_FRAME.lyPerKpc / p), l, b],
+      constellation: cn, constellationEn: en, color: 0xf2b2cd, labelPriority: 2,
+      story, storyEn, atlasDiagram: true, source: parallaxSource,
+      facts: [["射电源",code],["三角视差",measurement],["数据来源","Reid et al. 2019 · 表 1"]],
+      factsEn: [["Radio source",code],["Parallax",measurement],["Source","Reid et al. 2019 · Table 1"]],
+      observe: "距离按视差倒数估算。三维特写为艺术构想，云气色彩、尘埃轮廓与年轻恒星的位置均为模拟。",
+      observeEn: "Distance estimated by inverse parallax. Gas colors, dust contours and young stars in the 3D view are illustrative.",
+    };
+  }),
+  {
+    id: "v838", name: "麒麟座 V838", english: "V838 Monocerotis", catalogGroup: "outer",
+    model: "giant", color: 0xff7744, labelPriority: 2, atlasDiagram: true,
+    type: "爆发变星", typeEn: "Eruptive variable", constellation: "麒麟座", constellationEn: "Monoceros",
+    coordinates: [Math.round(GALACTIC_FRAME.lyPerKpc / .163),217.79,1.05],
+    story: "2002 年的闪光先后照亮了周围不同距离的尘埃。哈勃拍到的光环看似不断扩张，记录的是光穿过尘埃的过程。",
+    storyEn: "Light from the 2002 outburst reached different layers of dust in succession. Hubble captured the changing light echo.",
+    facts: [["视差","0.163 ± 0.016 mas"],["距离依据","Reid et al. 2019 · 表 1"]],
+    factsEn: [["Parallax","0.163 ± 0.016 mas"],["Distance source","Reid et al. 2019 · Table 1"]],
+    observe: "特写聚焦中心红星。表面纹理与活动为艺术推演，光回声见哈勃观测记录。",
+    observeEn: "The close-up focuses on the red star. Its surface and activity are artistic interpretations. Hubble recorded the echo.",
+    source: parallaxSource,
+  },
+];
+
 const galaxyTargets = [
   rainyPixel,
+  ...distantTargets,
   {
     id: "sgr",
     name: "人马座 A*",

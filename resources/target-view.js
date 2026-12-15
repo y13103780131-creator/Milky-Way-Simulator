@@ -558,7 +558,8 @@ function createTargetView(scene, useVolume, onReady) {
   }
 
   function openCluster(target) {
-    let seed = target.id === "rsgc2" ? 826912 : 491616;
+    const globular = target.catalogGroup === "globular";
+    let seed = globular ? target.ngc : target.id === "rsgc2" ? 826912 : 491616;
     const random = () => {
       seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
       return seed / 4294967296;
@@ -583,7 +584,21 @@ function createTargetView(scene, useVolume, onReady) {
       powers.push(signal);
     };
 
-    const total = isM11 ? 3400 : double ? 2800 : red ? 1900 : 1280;
+    if (globular) {
+      // A truncated spherical Plummer profile. Point count is a visual proxy for luminosity.
+      const count = Math.round(3500 + (-target.magnitude - 6) * 950);
+      const scale = .62 + random() * .4;
+      for (let i = 0; i < count; i++) {
+        const r = scale / Math.sqrt(Math.pow(random() * .93, -2 / 3) - 1);
+        const z = random() * 2 - 1;
+        const a = random() * Math.PI * 2;
+        const xy = r * Math.sqrt(1 - z * z);
+        const hue = random();
+        const color = hue < .06 ? sapphire : hue < .24 ? ice : hue < .66 ? white : hue < .96 ? gold : ruby;
+        add(xy * Math.cos(a), xy * Math.sin(a), r * z, color, .09 + .80 * Math.pow(random(), 8));
+      }
+    }
+    const total = globular ? 0 : isM11 ? 3400 : double ? 2800 : red ? 1900 : 1280;
     for (let i = 0; i < total; i++) {
       const angle = random() * Math.PI * 2;
       const radius = (isM11 ? 3.55 : double ? 1.92 : red ? 3.20 : 4.10)
@@ -599,7 +614,7 @@ function createTargetView(scene, useVolume, onReady) {
       add(x, y, z, color, signal);
     }
 
-    const brightest = redSupergiants || (pleiades ? 9 : double ? 14 : 14);
+    const brightest = globular ? 0 : redSupergiants || (pleiades ? 9 : double ? 14 : 14);
     const brightStep = target.id === "rsgc2" ? 14 / 26 : 1;
     for (let i = 0; i < brightest; i++) {
       const angle = i * 2.39996;
@@ -660,7 +675,7 @@ function createTargetView(scene, useVolume, onReady) {
     group.add(new THREE.Points(geometry, material));
 
     // Soft unresolved starlight core glow (gives rich 3D depth to M11, Double Cluster, RSGC1/2)
-    const coreGlows = double
+    const coreGlows = globular ? [[0, 0, 0, 4.8, target.color]] : double
       ? [[-1.56, .32, -.35, 4.2, 0x6ca4ff], [1.56, -.32, .35, 4.2, 0x7cb0ff]]
       : red
         ? [[0, 0, 0, 5.4, 0xd87a48]]

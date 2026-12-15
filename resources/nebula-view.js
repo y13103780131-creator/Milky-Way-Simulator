@@ -236,6 +236,20 @@ const NEBULA_PROFILES = {
   },
 };
 
+// Vary the gas and lighting using the measured longitude as a stable seed.
+if (typeof distantTargets !== "undefined") {
+  const shapes = ["w3", "w49", "g007", "ngc7538"];
+  for (const target of distantTargets.filter(t => t.model === "nebula")) {
+    const n = Math.round(target.coordinates[1] * 100);
+    const base = NEBULA_PROFILES[shapes[n % shapes.length]];
+    NEBULA_PROFILES[target.id] = {
+      ...base, seed: (n % 101) / 11,
+      gasA: n % 2 ? [.94, .43, .35] : [.26, .66, 1.03],
+      gasB: n % 3 ? [.72, .26, .50] : [.98, .56, .28],
+    };
+  }
+}
+
 function buildNebulaField() {
   return { data: new Uint8Array(4), size: 1 };
 }

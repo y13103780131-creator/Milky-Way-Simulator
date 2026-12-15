@@ -51,7 +51,7 @@ const i18n = {
     appTitle: "银河系漫游模拟器",
     catalogBtn: "探索目录",
     catalogTitleRegions: "银河区域",
-    unassignedArm: "过渡区域",
+    globularGroup: "球状星团", unassignedArm: "过渡区域",
     neighborCatalog: "近邻星系",
     neighborLayer: "星系远景",
     catalogTip: "切换到「天体」可浏览全部观测目标。",
@@ -101,7 +101,7 @@ const i18n = {
     appTitle: "MILKY WAY EXPLORER",
     catalogBtn: "Catalog",
     catalogTitleRegions: "Galactic Regions",
-    unassignedArm: "Transition Region",
+    globularGroup: "Globular clusters", unassignedArm: "Transition Region",
     neighborCatalog: "Nearby Galaxies",
     neighborLayer: "Distant Galaxies",
     catalogTip: "Switch to 'Celestial Bodies' to view all targets.",
@@ -587,8 +587,8 @@ function startGalaxy() {
       ? "Solid: parallax span · Dashed: extension · Band: ±1σ"
       : "实线为视差覆盖段，虚线为模型延伸。色带表示 ±1σ 模型臂宽。";
     document.querySelector("#science-data").textContent = en
-      ? "Rings every 5 kpc · Arrow: rotation · Pink: star-forming regions"
-      : "银心环距 5 kpc · 箭头示自转方向 · 粉色标出恒星形成区";
+      ? "Rings every 5 kpc · Arrow: rotation · Pink: star-forming regions · Cream: globular clusters"
+      : "银心环距 5 kpc · 箭头示自转方向 · 粉色为恒星形成区 · 米黄为球状星团";
     const beta = SUN_ANGLE - Math.atan2(rainyPixel.position.z, rainyPixel.position.x);
     const d = solarPoint.distanceTo(rainyPixel.position) * lightYearsPerUnit / GALACTIC_FRAME.lyPerKpc;
     document.querySelector("#science-route").textContent = (en ? "Sun → Rainy" : "太阳 → 星源") +
@@ -666,7 +666,7 @@ function startGalaxy() {
   function showCelestialDossier(object) {
     const isEn = currentLanguage === "en";
     targetTitle.textContent = isEn ? (nameTranslations[object.name] || object.english || object.name) : object.name;
-    targetEnglish.textContent = isEn ? (object.name !== object.english ? object.name : "") : (object.english || "");
+    targetEnglish.textContent = object.name === object.english ? "" : isEn ? object.name : (object.english || "");
     const summaryText = isEn
       ? (object.storyEn ?? object.story ?? "")
       : (object.story ?? "");
@@ -795,7 +795,9 @@ function startGalaxy() {
   const labelBands = [[125, 245], [72, 182], [34, 110]];
   // On the overview, prefer targets separated in Galactic position.
   const overviewCallouts = [
-    ["sun", 1, 20], ["eagle", -1, -32], ["double_cluster", -1, -16],
+    ["sun", 1, 20], ["ngc6101", -1, -20], ["ngc6864", -1, -28],
+    ["g7529", 1, 22], ["v838", 1, 30], ["ngc2808", 1, 32],
+    ["eagle", -1, -32], ["double_cluster", -1, -16],
     ["uy_scuti", -1, 32], ["carina", 1, 50],
   ];
   const overviewTargets = overviewCallouts.map(([id, side, offset]) => ({
@@ -944,6 +946,11 @@ function startGalaxy() {
         ...facts,
       ];
     }
+    if (targetObj.catalogGroup) {
+      const [ly,,lat] = targetObj.coordinates;
+      const height = Math.round(ly * Math.sin(lat * Math.PI / 180));
+      facts.push([isEn ? "Height relative to Sun" : "相对太阳高度", (height > 0 ? "+" : "") + height.toLocaleString() + (isEn ? " ly" : " 光年")]);
+    }
     if (targetObj.arm) {
       const [lo,hi,kink,r,p1,p2,w] = targetObj.arm.fit;
       facts = [
@@ -979,7 +986,7 @@ function startGalaxy() {
     document.querySelector("#target-observe").textContent = targetObj.observe ? observeText : "";
     const modelNote = document.querySelector("#model-note");
     if (modelNote) {
-      modelNote.hidden = !targetObj.model && !targetObj.solar;
+      modelNote.hidden = !!targetObj.catalogGroup || (!targetObj.model && !targetObj.solar);
       modelNote.textContent = t("modelNoteTarget");
     }
   }
@@ -1044,12 +1051,16 @@ function startGalaxy() {
     scutum: ["uy_scuti", "m11", "w43", "rsgc1", "rsgc2", "g007"],
     sagittarius: ["rainy", "eagle", "m17", "carina", "eta_car"],
   };
+  for (const object of distantTargets) {
+    if (object.catalogGroup !== "globular") catalogTargetIds[object.catalogGroup].push(object.id);
+  }
   const assignedTargetIds = new Set(Object.values(catalogTargetIds).flat());
   const catalogTargetById = new Map(allCelestialTargets.map(object => [object.id, object]));
   const catalogGroups = regions.map(region => ({
     id: region.id, region, objects: catalogTargetIds[region.id].map(id => catalogTargetById.get(id)),
   }));
-  const unassignedTargets = allCelestialTargets.filter(object => !assignedTargetIds.has(object.id));
+  catalogGroups.push({ id: "globular", label: "globularGroup", region: null, objects: distantTargets.filter(o => o.catalogGroup === "globular") });
+  const unassignedTargets = allCelestialTargets.filter(object => !assignedTargetIds.has(object.id) && object.catalogGroup !== "globular");
   if (unassignedTargets.length) catalogGroups.push({ id: "unassigned", label: "unassignedArm", region: null, objects: unassignedTargets });
   catalogGroups.push({ id: "neighbors", label: "neighborCatalog", region: null, objects: neighborGalaxies.objects });
 
@@ -1137,7 +1148,7 @@ function startGalaxy() {
     for (const { id, groupLabel, region, heading, panel, rows } of catalogBranches) {
       let count = 0;
       for (const {object,button} of rows) {
-        const fields = [object.name, object.english, nameTranslations[object.name], object.id, object.type, object.typeEn];
+        const fields = [object.name, object.english, nameTranslations[object.name], object.id, object.alias, object.type, object.typeEn];
         button.hidden = !!query && !fields.some(field => field && normalizeQuery(field).includes(query));
         if (!button.hidden) count++;
       }
@@ -1169,7 +1180,7 @@ function startGalaxy() {
     const centerView = !selectedRegion && activeView === "core";
     const currentViewObj = activeStar ?? selectedRegion ?? (centerView ? regions.find(r => r.callout) : galaxyOverview);
     targetTitle.textContent = isEn ? (nameTranslations[currentViewObj.name] || currentViewObj.english || currentViewObj.name) : currentViewObj.name;
-    targetEnglish.textContent = isEn ? (currentViewObj.name !== currentViewObj.english ? currentViewObj.name : "") : (currentViewObj.english || "");
+    targetEnglish.textContent = currentViewObj.name === currentViewObj.english ? "" : isEn ? currentViewObj.name : (currentViewObj.english || "");
     updateInfoLabel();
     const summaryText = isEn
       ? (currentViewObj.storyEn ?? currentViewObj.summaryEn ?? currentViewObj.story ?? currentViewObj.summary ?? "")
@@ -2230,7 +2241,7 @@ function startGalaxy() {
       if (region !== selectedRegion) place(region, armOpacity);
     }
     const scale = labelDistanceScale();
-    const widthBudget = width < 620 ? 3 : width < 920 ? 4 : 5;
+    const widthBudget = width < 620 ? 3 : width < 920 ? 5 : 7;
     const limit = widthBudget + Math.round((width < 620 ? 2 : 4) * (1 - smooth(apparentDistance, 90, 240)));
     const overview = smooth(apparentDistance, 105, 170);
     let visible = [...seen].filter(item => item.coordinates && !item.marker.hidden).length;

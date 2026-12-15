@@ -122,7 +122,7 @@ function atlasRegionIllustration(sun, region, english, target = null) {
     ctx.fill();
     ctx.font = "21px system-ui, sans-serif";
     ctx.textAlign = tx < x ? "right" : "left";
-    ctx.fillText(target.english, tx + (tx < x ? -13 : 13), ty - 11);
+    ctx.fillText(target.english, tx + (tx < x ? -13 : 13), ty - 11, Math.min(300, (tx < x ? tx : canvas.width - tx) - 24));
     ctx.textAlign = "left";
     ctx.fillStyle = "#f1d7a0";
     ctx.fillText(english ? "Galactic Center" : "银河系中心", x + 12, y + 34);
@@ -202,7 +202,8 @@ function createScienceAtlas(sun, pixel, targets) {
     cloud.renderOrder = 16;
     group.add(cloud);
   }
-  dots(targets.filter(t=>HII_IDS.includes(t.id)).map(t=>t.position),0xff8fbd,5);
+  dots(targets.filter(t=>t.catalogGroup === "globular").map(t=>t.position),0xffdeb0,6);
+  dots(targets.filter(t=>HII_IDS.includes(t.id) || (t.catalogGroup && t.model === "nebula")).map(t=>t.position),0xff8fbd,5);
   dots([sun],0xffdf81,6);
   group.visible = false;
   return group;

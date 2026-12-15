@@ -15,7 +15,28 @@ await page.route('**/*',route=>{
     ? route.fulfill({path:file}) : route.abort();
 });
 await page.goto('https://local.test/'+(solar?'solar/':'')+'index.html',{waitUntil:'domcontentloaded'});
+await page.locator('#startup').waitFor({state:'hidden',timeout:60000});
 for(const id of process.argv.slice(2)){
+if(id==='expanded'){
+  const assert=require('node:assert/strict');
+  const box=page.locator('#catalog-search');
+  const rows=page.locator('.catalog-star-btn');
+  assert.equal(await rows.count(),54);
+  await page.screenshot({path:'verification/review-expanded.jpg',quality:92});
+  const targets=await page.evaluate(()=>distantTargets.map(t=>[t.id,t.name,t.english,t.alias]));
+  assert.equal(targets.length,21);
+  for (const [key,name,en,alias] of targets) {
+    await box.fill(alias||name);
+    const row=page.locator('.catalog-star-btn[data-target-id="'+key+'"]');
+    await row.click();
+    assert.equal(await page.locator('#target-title').textContent(),name);
+    assert.match(await page.locator('#target-observe').textContent(),/艺术/);
+    await box.fill(en);
+    assert.ok(await row.isVisible());
+  }
+  console.log('All 21 dossiers and searches passed');
+  continue;
+}
 if(id==='mobile')await page.setViewportSize({width:390,height:844});
 else if(id==='search'){
   const box=page.locator('#catalog-search');
